@@ -52,6 +52,9 @@
     <item label="Audio Mixer">
       <action name="Execute"><command>pavucontrol-qt</command></action>
     </item>
+    <item label="Disks (Mount Drives &amp; Images)">
+      <action name="Execute"><command>gnome-disks</command></action>
+    </item>
     <item label="Screenshot (Area)">
       <action name="Execute"><command>ob-screenshot area</command></action>
     </item>

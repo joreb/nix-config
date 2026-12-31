@@ -12,4 +12,26 @@
     <startup-notify/>
     <directories/>
   </action>
+  <action>
+    <icon>drive-harddisk</icon>
+    <name>Attach Virtual Disk (VHDX / QCOW2)</name>
+    <submenu></submenu>
+    <unique-id>1700000000000002-1</unique-id>
+    <command>sakura -e sh -c 'vhdx-mount attach "$1"; echo ""; read -p "Press Enter to close..." _' _ %f</command>
+    <description>Attach a VHDX, VHD, QCOW2, VMDK, or VDI disk image so its partitions appear in Thunar and Disks</description>
+    <range></range>
+    <patterns>*.vhdx;*.VHDX;*.vhd;*.VHD;*.qcow2;*.vmdk;*.vdi</patterns>
+    <other-files/>
+  </action>
+  <action>
+    <icon>media-eject</icon>
+    <name>Detach Virtual Disks (VHDX)</name>
+    <submenu></submenu>
+    <unique-id>1700000000000003-1</unique-id>
+    <command>sakura -e sh -c 'vhdx-mount detach all; echo ""; read -p "Press Enter to close..." _'</command>
+    <description>Unmount and detach all attached NBD virtual disk images</description>
+    <range></range>
+    <patterns>*.vhdx;*.VHDX;*.vhd;*.VHD;*.qcow2;*.vmdk;*.vdi</patterns>
+    <other-files/>
+  </action>
 </actions>

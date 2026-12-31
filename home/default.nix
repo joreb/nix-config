@@ -12,6 +12,7 @@
     ./openbox.nix
     ./agents.nix
     ./apps.nix
+    ./disks.nix
   ];
 
   home = {
