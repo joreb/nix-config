@@ -57,6 +57,10 @@ in
           name = "flathub";
           location = "https://dl.flathub.org/repo/flathub.flatpakrepo";
         }
+        {
+          name = "flatpark";
+          location = "https://dl.flatpark.org/flatpark.flatpakrepo";
+        }
       ];
 
       update.onActivation = cfg.updateOnActivation;
@@ -96,6 +100,10 @@ in
         # "dev.zed.Zed"
 
         # --- Communication & Media ---
+        {
+          appId = "rocks.zapfast.ZapFast";
+          origin = "flatpark";
+        }
         # "dev.vencord.Vesktop"
         # "org.videolan.VLC"
         # "com.obsproject.Studio"
