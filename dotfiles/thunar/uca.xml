@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+  <action>
+    <icon>utilities-terminal</icon>
+    <name>Open Terminal Here</name>
+    <submenu></submenu>
+    <unique-id>1700000000000001-1</unique-id>
+    <command>sh -c 'if command -v sakura &gt;/dev/null 2&gt;&amp;1; then exec sakura -d "$1"; else exec alacritty --working-directory "$1"; fi' _ %f</command>
+    <description>Open terminal in the selected directory</description>
+    <range></range>
+    <patterns>*</patterns>
+    <startup-notify/>
+    <directories/>
+  </action>
+</actions>

@@ -1,0 +1,13 @@
+# Nix build outputs
+result
+result-*
+
+# Local direnv state
+.direnv/
+
+# Home Manager backup files
+*.backup
+
+# Editor swap files
+*.swp
+*~

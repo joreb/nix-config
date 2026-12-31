@@ -1,0 +1,190 @@
+# Nix + Homebrew Reproducible Linux Config
+
+A modular, reproducible Linux user environment built with **Nix Flakes**, **Home Manager**, and **Homebrew (Linuxbrew)**.
+
+## How Nix, Homebrew, and Flatpak Divide Responsibilities
+
+| Layer | Managed by | Reproducibility | Best used for |
+| --- | --- | --- | --- |
+| Core CLI, dev tools, shell, git, dotfiles, agents | **Nix Flakes + Home Manager** (`flake.nix`, `home/`) | Exact pinned revisions & hashes via `flake.lock` | Shell (`fish`/`zsh`/`bash`), `git`, `neovim`, `tmux`, `direnv`, Node 24, `agent-display`, dotfiles |
+| GPU-accelerated GUI desktop apps | **Declarative Flatpak (`nix-flatpak`)** (`home/apps.nix`) | Declarative Flathub app IDs & permission overrides | Browsers, VS Code/Zed, Obsidian, Vesktop, OBS, VLC, LibreOffice (no `nixGL`/Mesa issues) |
+| Extra CLI formulae & third-party taps | **Homebrew on Linux** (`brew/Brewfile`) | Declarative manifest synced via `brew bundle` | Third-party taps or CLI tools not yet in `nixpkgs` |
+
+By default, `home/homebrew.nix` places Homebrew **after** Nix in `PATH` (`priority = "after-nix"`) so Nix-pinned tools remain the primary source of truth.
+
+## Repository Layout
+
+```text
+nix-config/
+├── flake.nix              # Flake inputs, user metadata, x86_64/aarch64 Linux outputs
+├── home/
+│   ├── default.nix        # Main Home Manager entry point (genericLinux, XDG, nix.conf)
+│   ├── packages.nix       # Nix-managed CLI & developer packages
+│   ├── shell.nix          # Zsh, Bash, Starship, fzf, zoxide, eza, bat, direnv
+│   ├── git.nix            # Git settings, aliases, ignores, and delta diff viewer
+│   ├── dotfiles.nix       # Neovim, tmux, and raw dotfiles from dotfiles/
+│   ├── homebrew.nix       # Custom Linuxbrew module (Brewfile link, PATH, optional autoSync)
+│   ├── openbox.nix        # Ultra-low-RAM KDE Breeze Dark Openbox desktop module (with Thunar)
+│   ├── agents.nix         # Paperclip AI (Node 24) + isolated X11 virtual display for GUI bots
+│   └── apps.nix           # Declarative GUI desktop apps via nix-flatpak (Flathub)
+├── brew/
+│   └── Brewfile           # Declarative Homebrew taps & formulae
+├── dotfiles/              # Raw dotfiles (Openbox, Thunar, tint2, rofi, dunst, picom, sakura)
+├── scripts/
+│   ├── bootstrap.sh               # One-command setup on a fresh Linux machine
+│   ├── sync.sh                    # Day-to-day Home Manager + Homebrew sync
+│   └── install-openbox-session.sh # Register Openbox session for LightDM/SDDM
+└── Makefile               # Convenience wrappers (make switch, update, brew-dump, ...)
+```
+
+## First-Time Setup (On Your Current Machine)
+
+1. **Customize your identity** in `flake.nix`:
+   Edit the `user` block (`username`, `homeDirectory`, `gitName`, `gitEmail`).
+
+2. **Capture existing Homebrew packages** (if you already use Linuxbrew):
+   ```bash
+   make brew-dump
+   ```
+   Review `brew/Brewfile` and move any core CLI tools you want pinned by Nix into `home/packages.nix`.
+
+3. **Initialize Git & commit `flake.lock`**:
+   > Nix Flakes only evaluate files tracked by Git inside a Git repository. Always commit `flake.lock`—that file is what guarantees another machine builds the exact same package versions.
+   ```bash
+   git init
+   git add .
+   ```
+
+4. **Bootstrap & apply**:
+   ```bash
+   make bootstrap
+   ```
+   After `flake.lock` is generated, commit and push the repo to your Git host (GitHub, GitLab, etc.).
+
+## Transferring Your Build to a New Linux Machine
+
+On any Linux host (`x86_64` or `aarch64`) with `curl` and `git`:
+
+```bash
+git clone <your-repo-url> ~/Github/nix-config
+cd ~/Github/nix-config
+./scripts/bootstrap.sh
+```
+
+What `bootstrap.sh` does:
+1. Installs Nix (multi-user daemon) if not already installed.
+2. Enables `nix-command` and `flakes` in `~/.config/nix/nix.conf`.
+3. Installs Homebrew on Linux (`/home/linuxbrew/.linuxbrew`) if not already installed.
+4. Applies your exact Home Manager generation from `flake.lock`.
+5. Installs every tap and formula declared in `brew/Brewfile`.
+
+> **Tip:** If your username differs on the new machine, add an entry in `flake.nix` under `homeConfigurations` using `mkHome { system = "x86_64-linux"; username = "other"; homeDirectory = "/home/other"; };` and pass `--profile other`.
+
+## Day-to-Day Commands
+
+```bash
+make switch      # Apply Home Manager changes + sync brew/Brewfile
+make hm          # Apply Home Manager only (fast, works offline)
+make update      # Update flake.lock + Homebrew metadata, then switch
+make brew-sync   # Install missing packages from brew/Brewfile
+make brew-clean  # Sync brew/Brewfile and remove unlisted Homebrew packages
+make brew-dump   # Export current Homebrew installs into brew/Brewfile
+make check       # Validate the Nix flake and Brewfile
+make fmt         # Format Nix files with nixfmt
+make gc          # Clean old Nix generations and Homebrew cache
+```
+
+## Optional: Auto-Sync Homebrew Inside `home-manager switch`
+
+By default, `my.homebrew.autoSync = false` in `home/default.nix` so `home-manager switch` stays fast and offline-safe. If you prefer a single `home-manager switch` command to also run `brew bundle`, enable it in `home/default.nix`:
+
+```nix
+my.homebrew = {
+  enable = true;
+  autoSync = true;
+  cleanup = false; # Set true to remove unlisted Homebrew packages automatically
+};
+```
+
+## KDE-Like Ultra-Low-RAM Openbox Desktop
+
+`home/openbox.nix` recreates the KDE Plasma Breeze Dark workflow on Openbox at **~40–60 MB idle RAM** for the entire desktop shell (instead of ~800 MB+ for Plasma):
+
+| Plasma Component | Lightweight Replacement | Approx. Idle RAM |
+| --- | --- | --- |
+| KWin | `openbox` + Breeze Dark theme + KWin quick-tiling | ~12 MB |
+| Plasma Panel | `tint2` (bottom bar, Apps button, taskbar, tray, `%d.%m.%Y` clock) | ~12 MB |
+| Kickoff / KRunner | `rofi` (`kickoff.rasi` & `krunner.rasi`) + `ksuperkey` (Super-tap) | ~2 MB |
+| Dolphin / Konsole | `thunar` / `sakura` (GTK3 Breeze Dark, ~12–18 MB) | 0 MB idle |
+| Network / Audio | `Super+W` → `nmtui` & `wpctl` keys + `pavucontrol-qt` on demand | 0 MB idle |
+| Plasma Notifications | `dunst` (Breeze Dark, bottom-right; optional) | ~6 MB |
+| Compositor | `picom` (`xrender` backend; optional) | ~12 MB |
+| Theme Daemon & Polkit | `xsettingsd` + `polkit-gnome` | ~13 MB |
+
+### Enabling the Login Session (LightDM / SDDM / Ly)
+
+After `make bootstrap` or `make switch`, register the X11 session entry once per machine:
+
+```bash
+make openbox-session
+```
+
+Then log out and choose **Openbox (KDE-Light / Nix)** from your display manager (or run `startx ~/.nix-profile/bin/openbox-nix-session`).
+
+### Keybindings
+
+- `Super` (tap) / `Alt+F1` / `Super+Space` — Kickoff-style bottom-left app menu (`rofi`)
+- `Alt+Space` / `Alt+F2` — KRunner-style launcher (`rofi`)
+- `Super+Return` / `Ctrl+Alt+T` — Terminal (`sakura`)
+- `Super+E` — File manager (`thunar`)
+- `Super+W` — Network TUI (`nmtui`, 0 MB idle)
+- `Super+Left` / `Super+Right` / `Super+Up` / `Super+Down` — KWin-style quick tiling / maximize / minimize
+- `XF86Audio*` / `Super+PageUp` / `Super+PageDown` / `Super+M` — PipeWire/PulseAudio volume & mute
+- `Super+1..4` / `Ctrl+Alt+Left/Right` — Switch virtual desktops
+- `Super+D` — Show desktop
+- `Super+L` — Lock screen
+- `Print` / `Shift+Print` — Full / area screenshot (saved + copied to clipboard)
+
+### Tuning RAM & Monitors
+
+In `home/default.nix` under `my.openboxKde`:
+- Set `enableCompositor = false;` to disable `picom` (~12 MB less RAM, ~40–45 MB total idle).
+- Set `enableNotifications = false;` or `enableSuperTap = false;` to trim another ~8 MB.
+- Set `enableAudioTray = true;` if you want a `volumeicon` tray applet.
+- Adjust or clear (`null`) `monitorCommand` when transferring to a different monitor layout.
+
+## Paperclip AI & Isolated GUI Bot Display (`home/agents.nix`)
+
+`home/agents.nix` installs **Node.js 24**, `pnpm`, `python3`, `uv`, and an isolated headless X11 stack (`Xvfb` + `openbox` + `xdotool` + `wmctrl` + `maim` + localhost-only `x11vnc`) so GUI-controlling bots can run in the background without hijacking your real mouse or keyboard.
+
+### Starting Paperclip AI (`joreb/paperclip_config`)
+`flake.nix` pins `github:joreb/paperclip_config` (linking its `config/opencode.json` to `~/.config/opencode/opencode.json` with your Ollama Cloud models) and provides `paperclip-up` + `paperclip` commands:
+```bash
+paperclip-up                    # Clones (if missing), runs pnpm install + onboard, and starts Paperclip
+paperclip doctor                # Run Paperclip diagnostics from any directory
+paperclip runtime setup antigravity
+```
+Once initialized, you can set `my.agents.paperclip.enableService = true;` in `home/default.nix` to auto-start Paperclip via a systemd user service on login.
+
+### Running GUI / PC-Control Bots on an Isolated Display (`:99`)
+```bash
+agent-display start                    # Starts Xvfb :99 + Openbox + local VNC (127.0.0.1:5900)
+agent-display run <your-bot-command>   # Launches a bot inside DISPLAY=:99
+agent-display view                     # Watch or intervene live via VNC
+agent-display status                   # Check PIDs and display info
+agent-display stop                     # Stop Xvfb, Openbox, and x11vnc
+```
+Set `my.agents.installChromium = true;` in `home/default.nix` if you also want Nix to manage Chromium for Playwright browser agents.
+
+## Declarative Desktop Apps via Flatpak (`home/apps.nix`)
+
+GPU-accelerated desktop apps are managed declaratively via **`nix-flatpak`** inside the same Home Manager flake—so they run cleanly on CachyOS, Arch, Fedora, or Ubuntu without `nixGL` or Mesa driver mismatches.
+
+1. Ensure `flatpak` is installed on the host distro (`sudo pacman -S flatpak` on CachyOS/Arch).
+2. Export any Flatpaks you already have installed:
+   ```bash
+   make flatpak-dump
+   ```
+3. Uncomment or add Flathub app IDs in `home/apps.nix` (or `my.desktopApps.extraFlatpaks` in `home/default.nix`), then run `make switch`.
+4. Update Flatpak apps anytime with `make flatpak-update`.
+

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="Desktop">
+    <menu id="view-menu" label="View">
+      <item label="Show Desktop">
+        <action name="ToggleShowDesktop"/>
+      </item>
+      <item label="Open Desktop Folder">
+        <action name="Execute"><command>thunar ~/Desktop</command></action>
+      </item>
+    </menu>
+    <item label="Refresh">
+      <action name="Reconfigure"/>
+    </item>
+    <separator/>
+    <menu id="new-menu" label="New">
+      <item label="Folder">
+        <action name="Execute"><command>sh -c 'mkdir -p "$HOME/Desktop/New Folder ($(date +%H%M%S))"'</command></action>
+      </item>
+      <item label="Text Document">
+        <action name="Execute"><command>sh -c 'touch "$HOME/Desktop/New Text Document ($(date +%H%M%S)).txt"'</command></action>
+      </item>
+    </menu>
+    <separator/>
+    <item label="Display Settings (ARandR)">
+      <action name="Execute"><command>arandr</command></action>
+    </item>
+    <menu id="personalize-menu" label="Personalize">
+      <item label="Themes &amp; Appearance (GTK)">
+        <action name="Execute"><command>lxappearance</command></action>
+      </item>
+      <item label="Qt Theme Settings (qt6ct)">
+        <action name="Execute"><command>qt6ct</command></action>
+      </item>
+      <item label="Window Borders &amp; Titlebar">
+        <action name="Execute"><command>obconf-qt</command></action>
+      </item>
+      <item label="Reload Last Wallpaper">
+        <action name="Execute"><command>sh -c '[ -x "$HOME/.fehbg" ] &amp;&amp; "$HOME/.fehbg"'</command></action>
+      </item>
+    </menu>
+    <separator/>
+    <item label="Open in Terminal">
+      <action name="Execute"><command>sakura</command></action>
+    </item>
+    <item label="Files (Thunar)">
+      <action name="Execute"><command>thunar</command></action>
+    </item>
+    <item label="Network (nmtui)">
+      <action name="Execute"><command>sakura -e nmtui</command></action>
+    </item>
+    <item label="Audio Mixer">
+      <action name="Execute"><command>pavucontrol-qt</command></action>
+    </item>
+    <item label="Screenshot (Area)">
+      <action name="Execute"><command>ob-screenshot area</command></action>
+    </item>
+    <item label="All Applications (Alt+F1)">
+      <action name="Execute"><command>rofi -show drun -theme ~/.config/rofi/kickoff.rasi</command></action>
+    </item>
+    <separator/>
+    <menu id="power-menu" label="Power">
+      <item label="Lock Screen">
+        <action name="Execute"><command>i3lock -c 1b1e20</command></action>
+      </item>
+      <item label="Sign out">
+        <action name="Exit"><prompt>yes</prompt></action>
+      </item>
+      <item label="Restart">
+        <action name="Execute"><command>systemctl reboot</command></action>
+      </item>
+      <item label="Shut down">
+        <action name="Execute"><command>systemctl poweroff</command></action>
+      </item>
+    </menu>
+  </menu>
+</openbox_menu>

@@ -1,0 +1,6 @@
+# Search hidden files and directories, but skip .git
+--hidden
+--glob=!.git/*
+
+# Case-insensitive unless query has uppercase letters
+--smart-case

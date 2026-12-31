@@ -1,0 +1,23 @@
+# Declarative Homebrew (Linuxbrew) manifest.
+#
+# Guideline for keeping builds clean and reproducible:
+# - Put core CLI tools, dev utilities, and dotfiles in Nix (`home/packages.nix`),
+#   because `flake.lock` pins exact versions and hashes across machines.
+# - Put packages here when they are not in nixpkgs, come from third-party taps,
+#   or work better via upstream Linuxbrew bottles.
+#
+# Useful commands:
+#   make brew-sync   -> install/update everything declared here
+#   make brew-clean  -> sync and uninstall anything NOT listed here
+#   make brew-dump   -> capture currently installed Homebrew packages into this file
+
+# --- Taps ---
+# tap "homebrew/bundle"
+# tap "charmbracelet/tap"
+
+# --- Formulae ---
+# brew "gcc"
+# brew "helm"
+# brew "kind"
+# brew "k9s"
+# brew "stripe/stripe-cli/stripe"

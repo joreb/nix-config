@@ -1,0 +1,67 @@
+# KDE Breeze Dark styled Dunst notifications (~6 MB RAM)
+
+[global]
+    monitor = 0
+    follow = mouse
+    width = 340
+    height = (0, 140)
+    origin = bottom-right
+    offset = (12, 48)
+    scale = 0
+    notification_limit = 5
+
+    progress_bar = true
+    progress_bar_height = 6
+    progress_bar_frame_width = 0
+    progress_bar_min_width = 150
+    progress_bar_max_width = 300
+
+    indicate_hidden = yes
+    separator_height = 1
+    padding = 10
+    horizontal_padding = 12
+    frame_width = 1
+    frame_color = "#3daee9"
+    separator_color = "#31363b"
+    corner_radius = 4
+
+    font = Noto Sans 10
+    line_height = 0
+    markup = full
+    format = "<b>%s</b>\n%b"
+    alignment = left
+    vertical_alignment = center
+    show_age_threshold = 60
+    ellipsize = middle
+    ignore_newline = no
+    stack_duplicates = true
+    hide_duplicate_count = false
+    show_indicators = yes
+
+    icon_position = left
+    min_icon_size = 24
+    max_icon_size = 40
+    icon_theme = breeze-dark
+    enable_recursive_icon_lookup = true
+
+    mouse_left_click = do_action, close_current
+    mouse_middle_click = close_all
+    mouse_right_click = close_current
+
+[urgency_low]
+    background = "#232629"
+    foreground = "#bdc3c7"
+    frame_color = "#31363b"
+    timeout = 4
+
+[urgency_normal]
+    background = "#232629"
+    foreground = "#eff0f1"
+    frame_color = "#3daee9"
+    timeout = 6
+
+[urgency_critical]
+    background = "#232629"
+    foreground = "#eff0f1"
+    frame_color = "#da4453"
+    timeout = 0

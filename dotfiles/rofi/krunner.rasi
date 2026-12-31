@@ -1,0 +1,86 @@
+/* KRunner-style top-center launcher in KDE Breeze Dark */
+
+* {
+  bg:        #232629;
+  bg-alt:    #2a2e32;
+  bg-input:  #1b1e20;
+  fg:        #eff0f1;
+  fg-muted:  #9da4ab;
+  accent:    #3daee9;
+  border-c:  #3daee9;
+
+  background-color: transparent;
+  text-color: @fg;
+  font: "Noto Sans 11";
+}
+
+window {
+  location: north;
+  anchor: north;
+  y-offset: 24px;
+  width: 620px;
+  background-color: @bg;
+  border: 1px solid;
+  border-color: @border-c;
+  border-radius: 4px;
+  padding: 10px;
+}
+
+mainbox {
+  spacing: 8px;
+  children: [ inputbar, listview ];
+}
+
+inputbar {
+  background-color: @bg-input;
+  border: 1px solid;
+  border-color: #31363b;
+  border-radius: 3px;
+  padding: 8px 12px;
+  spacing: 10px;
+  children: [ prompt, entry ];
+}
+
+prompt {
+  text-color: @accent;
+  font: "Noto Sans Bold 11";
+}
+
+entry {
+  placeholder: "Search applications, commands, windows...";
+  placeholder-color: @fg-muted;
+}
+
+listview {
+  lines: 7;
+  columns: 1;
+  fixed-height: false;
+  scrollbar: false;
+  spacing: 2px;
+}
+
+element {
+  padding: 7px 10px;
+  border-radius: 3px;
+  spacing: 10px;
+  orientation: horizontal;
+}
+
+element normal.normal {
+  background-color: transparent;
+  text-color: @fg;
+}
+
+element selected.normal {
+  background-color: @accent;
+  text-color: #ffffff;
+}
+
+element-icon {
+  size: 22px;
+}
+
+element-text {
+  vertical-align: 0.5;
+  text-color: inherit;
+}
