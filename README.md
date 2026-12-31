@@ -24,9 +24,10 @@ nix-config/
 │   ├── git.nix            # Git settings, aliases, ignores, and delta diff viewer
 │   ├── dotfiles.nix       # Neovim, tmux, and raw dotfiles from dotfiles/
 │   ├── homebrew.nix       # Custom Linuxbrew module (Brewfile link, PATH, optional autoSync)
-│   ├── openbox.nix        # Ultra-low-RAM KDE Breeze Dark Openbox desktop module (with Thunar)
+│   ├── openbox.nix        # Ultra-low-RAM KDE Breeze Dark Openbox desktop + addy-dclxvi themes
 │   ├── agents.nix         # Paperclip AI (Node 24) + isolated X11 virtual display for GUI bots
-│   └── apps.nix           # Declarative GUI desktop apps via nix-flatpak (Flathub)
+│   ├── apps.nix           # Declarative GUI desktop apps via nix-flatpak (Flathub & FlatPark) + Internxt CLI
+│   └── disks.nix          # Lightweight disk-mount TUI, GParted, and VHDX/QCOW2 mounting (`vhdx-mount`)
 ├── brew/
 │   └── Brewfile           # Declarative Homebrew taps & formulae
 ├── dotfiles/              # Raw dotfiles (Openbox, Thunar, tint2, rofi, dunst, picom, sakura)
@@ -34,8 +35,34 @@ nix-config/
 │   ├── bootstrap.sh               # One-command setup on a fresh Linux machine
 │   ├── sync.sh                    # Day-to-day Home Manager + Homebrew sync
 │   └── install-openbox-session.sh # Register Openbox session for LightDM/SDDM
-└── Makefile               # Convenience wrappers (make switch, update, brew-dump, ...)
+└── Makefile               # Convenience wrappers (make switch, upgrade-all, brew-dump, flatpak-dump, ...)
 ```
+
+## How to Add & Modify Packages, Apps, and Settings
+
+Adding or changing anything takes two steps: edit the right file below, then apply with `make switch`.
+
+| What you want to add or change | File to edit | How to find the exact name |
+| --- | --- | --- |
+| **CLI tool, dev toolchain, or lightweight app** | `home/packages.nix` (`home.packages = [ ... ]`) | `nix search nixpkgs <name>` or [search.nixos.org](https://search.nixos.org/packages) |
+| **Desktop / GPU GUI app (Flathub)** | `home/apps.nix` (`services.flatpak.packages`) | `flatpak search <name>` or [flathub.org](https://flathub.org) (use the `com.foo.Bar` App ID) |
+| **Desktop GUI app (FlatPark)** | `home/apps.nix` as `{ appId = "..."; origin = "flatpark"; }` | `flatpak --user remote-ls --app flatpark \| grep -i <name>` |
+| **Homebrew CLI formula** | `brew/Brewfile` (`brew "<name>"`) | `brew search <name>` |
+| **Shell aliases, prompt, PATH** | `home/shell.nix` (`zsh`, `bash`, `fish`, `starship`) | Edit `commonAliases` or `home.sessionPath` |
+| **Git settings & aliases** | `home/git.nix` (`programs.git.settings`, `programs.gh`) | Standard Git config keys under `settings` |
+| **Openbox theme, RAM toggles, monitors** | `home/default.nix` (`my.openboxKde.*`) | Change `theme` (`"Breeze-Dark"`, `"Arc-Clone"`, `"Raven"`, `"Triste"`, etc.) or feature booleans |
+| **Openbox keybindings, menus, panel, terminal** | `dotfiles/openbox/{rc,menu}.xml`, `dotfiles/tint2/tint2rc`, `dotfiles/sakura/sakura.conf` | Edit directly; reload with `openbox --reconfigure` |
+| **New raw dotfile** | Add file to `dotfiles/` and link in `home/dotfiles.nix` | `home.file."..."` or `xdg.configFile."..."` |
+| **User identity (name, email, username)** | `flake.nix` (`user = { ... };`) | Update `username`, `homeDirectory`, `gitName`, `gitEmail` |
+
+### Apply & Save Your Changes
+```bash
+cd ~/Github/nix-config
+git add -A                           # Required whenever you create new files (flakes ignore untracked files)
+make switch                          # Applies Nix, Home Manager, Flatpaks, and Homebrew
+git commit -m "Add <app>" && git push
+```
+> **Note:** If you edited Openbox `rc.xml` or `menu.xml`, also run `openbox --reconfigure` to reload immediately without logging out. If an update ever breaks something, roll back with `git checkout flake.lock && make switch`.
 
 ## First-Time Setup (On Your Current Machine)
 
@@ -83,15 +110,21 @@ What `bootstrap.sh` does:
 ## Day-to-Day Commands
 
 ```bash
-make switch      # Apply Home Manager changes + sync brew/Brewfile
-make hm          # Apply Home Manager only (fast, works offline)
-make update      # Update flake.lock + Homebrew metadata, then switch
-make brew-sync   # Install missing packages from brew/Brewfile
-make brew-clean  # Sync brew/Brewfile and remove unlisted Homebrew packages
-make brew-dump   # Export current Homebrew installs into brew/Brewfile
-make check       # Validate the Nix flake and Brewfile
-make fmt         # Format Nix files with nixfmt
-make gc          # Clean old Nix generations and Homebrew cache
+make switch          # Apply Home Manager changes + sync brew/Brewfile
+make hm              # Apply Home Manager only (fast, works offline)
+make update          # Update flake.lock + Homebrew metadata, then switch
+make upgrade-all     # Update Nix flake, Homebrew, Flatpaks, rustup, agy, and Ollama
+make brew-sync       # Install missing packages from brew/Brewfile
+make brew-clean      # Sync brew/Brewfile and remove unlisted Homebrew packages
+make brew-dump       # Export current Homebrew installs into brew/Brewfile
+make flatpak-dump    # Print installed Flatpak App IDs formatted for home/apps.nix
+make flatpak-update  # Update installed Flatpak apps
+make agy-install     # Install/update Google Antigravity CLI (agy)
+make ollama-install  # Install/update Ollama via official prebuilt GPU installer
+make paperclip-up    # Bootstrap & launch Paperclip AI workspace
+make check           # Validate the Nix flake and Brewfile
+make fmt             # Format Nix files with nixfmt
+make gc              # Clean old Nix generations and Homebrew cache
 ```
 
 ## Optional: Auto-Sync Homebrew Inside `home-manager switch`
