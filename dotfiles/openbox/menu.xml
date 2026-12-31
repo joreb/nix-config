@@ -58,6 +58,9 @@
     <item label="GParted (Partitions)">
       <action name="Execute"><command>sakura -e gparted-root</command></action>
     </item>
+    <item label="Passwords (KeePassXC)">
+      <action name="Execute"><command>keepassxc</command></action>
+    </item>
     <item label="Screenshot (Area)">
       <action name="Execute"><command>ob-screenshot area</command></action>
     </item>

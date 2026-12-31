@@ -125,6 +125,15 @@ in
       '';
     };
 
+    enableKeePassXC = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Start KeePassXC minimized in the system tray on login so it can act as your
+        OS Secret Service keyring (org.freedesktop.secrets) for all apps.
+      '';
+    };
+
     monitorCommand = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
@@ -340,6 +349,13 @@ in
           # 9. Optional audio tray icon (disabled by default; use wpctl keys + pavucontrol for 0 MB idle)
           ${lib.optionalString cfg.enableAudioTray ''
             pgrep -x volumeicon >/dev/null 2>&1 || volumeicon &
+          ''}
+
+          # 10. KeePassXC minimized in tray (password vault + OS Secret Service keyring)
+          ${lib.optionalString cfg.enableKeePassXC ''
+            if ! pgrep -x keepassxc >/dev/null 2>&1 && command -v keepassxc >/dev/null 2>&1; then
+              keepassxc --minimized &
+            fi
           ''}
         '';
       };

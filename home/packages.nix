@@ -22,6 +22,8 @@
     file
     which
     gnupg
+    keepassxc # Password vault + OS Secret Service (org.freedesktop.secrets)
+    libsecret # `secret-tool` CLI for verifying/querying the OS keyring
 
     # System & process monitoring
     btop
