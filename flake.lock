@@ -51,6 +51,22 @@
         "type": "github"
       }
     },
+    "openbox-themes": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795409245,
+        "narHash": "sha256-4Ie5Ho9RT/vo9GuT/ZjpeVRIz2X9VIxXHyYSi/px4+4=",
+        "owner": "addy-dclxvi",
+        "repo": "openbox-theme-collections",
+        "rev": "5711ad975c987c9f5c9f8a4401ae420a954aa3b8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "addy-dclxvi",
+        "repo": "openbox-theme-collections",
+        "type": "github"
+      }
+    },
     "paperclip-config": {
       "inputs": {
         "nixpkgs": [
@@ -76,6 +92,7 @@
         "home-manager": "home-manager",
         "nix-flatpak": "nix-flatpak",
         "nixpkgs": "nixpkgs",
+        "openbox-themes": "openbox-themes",
         "paperclip-config": "paperclip-config"
       }
     }

@@ -21,6 +21,12 @@
       url = "github:joreb/paperclip_config";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Minimalist Openbox window decoration theme collection
+    openbox-themes = {
+      url = "github:addy-dclxvi/openbox-theme-collections";
+      flake = false;
+    };
   };
 
   outputs =
@@ -29,6 +35,7 @@
       home-manager,
       nix-flatpak,
       paperclip-config,
+      openbox-themes,
       ...
     }:
     let
@@ -64,7 +71,7 @@
         home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
           extraSpecialArgs = {
-            inherit system paperclip-config;
+            inherit system paperclip-config openbox-themes;
             user = user // {
               inherit username homeDirectory;
             };

@@ -2,10 +2,25 @@
   config,
   lib,
   pkgs,
+  openbox-themes,
   ...
 }:
 let
   cfg = config.my.openboxKde;
+
+  # Automatically expose every valid Openbox theme from addy-dclxvi/openbox-theme-collections
+  addyThemes = lib.filterAttrs (
+    name: type:
+    type == "directory" && builtins.pathExists "${openbox-themes}/${name}/openbox-3/themerc"
+  ) (builtins.readDir openbox-themes);
+
+  addyThemeFiles = lib.mapAttrs' (
+    name: _:
+    lib.nameValuePair "themes/${name}" {
+      source = "${openbox-themes}/${name}";
+      recursive = true;
+    }
+  ) addyThemes;
 
   screenshotScript = pkgs.writeShellScriptBin "ob-screenshot" ''
     set -euo pipefail
@@ -69,6 +84,16 @@ in
 {
   options.my.openboxKde = {
     enable = lib.mkEnableOption "ultra-low-RAM KDE Breeze Dark desktop built on Openbox";
+
+    theme = lib.mkOption {
+      type = lib.types.str;
+      default = "Breeze-Dark";
+      description = ''
+        Active Openbox window theme name. Use "Breeze-Dark" or any theme from
+        addy-dclxvi/openbox-theme-collections (e.g. "Arc-Clone", "Raven", "Triste",
+        "Pelangi", "Blocks", "Numix-Clone", "Vent").
+      '';
+    };
 
     enableCompositor = lib.mkOption {
       type = lib.types.bool;
@@ -231,8 +256,11 @@ in
       "qt5ct/qt5ct.conf".text = qtctConf;
       "qt5ct/colors/breeze-dark.conf".text = breezeDarkQtColors;
 
-      # Openbox configuration
-      "openbox/rc.xml".source = ../dotfiles/openbox/rc.xml;
+      # Openbox configuration (inject selected window theme into rc.xml)
+      "openbox/rc.xml".text = builtins.replaceStrings
+        [ "<name>Breeze-Dark</name>" ]
+        [ "<name>${cfg.theme}</name>" ]
+        (builtins.readFile ../dotfiles/openbox/rc.xml);
       "openbox/menu.xml".source = ../dotfiles/openbox/menu.xml;
       "openbox/autostart" = {
         executable = true;
@@ -326,13 +354,15 @@ in
       "Thunar/uca.xml".source = ../dotfiles/thunar/uca.xml;
     };
 
-    # Custom Breeze-Dark Openbox window decoration theme (replaces stock Clearlooks)
-    xdg.dataFile = {
-      "themes/Breeze-Dark/openbox-3/themerc".source = ../dotfiles/openbox/theme/themerc;
-      "themes/Breeze-Dark/openbox-3/close.xbm".source = ../dotfiles/openbox/theme/close.xbm;
-      "themes/Breeze-Dark/openbox-3/max.xbm".source = ../dotfiles/openbox/theme/max.xbm;
-      "themes/Breeze-Dark/openbox-3/max_toggled.xbm".source = ../dotfiles/openbox/theme/max_toggled.xbm;
-      "themes/Breeze-Dark/openbox-3/iconify.xbm".source = ../dotfiles/openbox/theme/iconify.xbm;
-    };
+    # Custom Breeze-Dark theme + all themes from addy-dclxvi/openbox-theme-collections
+    xdg.dataFile =
+      {
+        "themes/Breeze-Dark/openbox-3/themerc".source = ../dotfiles/openbox/theme/themerc;
+        "themes/Breeze-Dark/openbox-3/close.xbm".source = ../dotfiles/openbox/theme/close.xbm;
+        "themes/Breeze-Dark/openbox-3/max.xbm".source = ../dotfiles/openbox/theme/max.xbm;
+        "themes/Breeze-Dark/openbox-3/max_toggled.xbm".source = ../dotfiles/openbox/theme/max_toggled.xbm;
+        "themes/Breeze-Dark/openbox-3/iconify.xbm".source = ../dotfiles/openbox/theme/iconify.xbm;
+      }
+      // addyThemeFiles;
   };
 }
