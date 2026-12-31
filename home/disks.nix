@@ -14,7 +14,7 @@ Usage: vhdx-mount <command> [args]
 
 Commands:
   attach <image> [--readonly]   Attach a .vhdx/.vhd/.qcow2/.vmdk/.vdi image via /dev/nbdX
-                                (partitions then appear in Thunar and GNOME Disks)
+                                (partitions then appear in Thunar and disk-mount)
   detach [nbd0 | all]           Unmount partitions and detach NBD device (default: all)
   list                          Show currently attached NBD virtual disks & partitions
 EOF
@@ -37,7 +37,6 @@ EOF
       [[ "$dev" == /dev/* ]] || dev="/dev/$dev"
       [ -b "$dev" ] || return 0
 
-      # Unmount any mounted partitions on this NBD device first
       for part in "''${dev}"p*; do
         [ -b "$part" ] || continue
         if findmnt -rn "$part" >/dev/null 2>&1; then
@@ -84,13 +83,11 @@ EOF
         sudo udevadm settle 2>/dev/null || sleep 1
 
         echo ""
-        echo "Attached! Partitions are now visible in Thunar and GNOME Disks:"
+        echo "Attached! Partitions are now visible in Thunar and disk-mount:"
         lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT "$DEV"
         echo ""
-        echo "Tip: Click the partition in Thunar/Disks to mount, or run:"
-        echo "     udisksctl mount -b ''${DEV}p1"
-        echo "When finished, detach cleanly with:"
-        echo "     vhdx-mount detach $(basename "$DEV")"
+        echo "Tip: Run 'disk-mount' or click the partition in Thunar to mount."
+        echo "When finished, detach cleanly with:  vhdx-mount detach $(basename "$DEV")"
         ;;
 
       detach)
@@ -127,11 +124,52 @@ EOF
         ;;
     esac
   '';
+
+  diskMountTui = pkgs.writeShellScriptBin "disk-mount" ''
+    set -euo pipefail
+
+    # Ultra-light (~3 MB RAM) fzf + udisksctl TUI to mount/unmount physical & VHDX partitions
+    while true; do
+      LIST="$(lsblk -rpno NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT | awk '$3 != "" && $3 != "swap"')"
+      if [ -z "$LIST" ]; then
+        echo "No mountable filesystems found."
+        exit 0
+      fi
+
+      CHOICE="$(printf '%s\n' "$LIST" | ${pkgs.fzf}/bin/fzf \
+        --header="Enter: mount/unmount | Esc: quit  (DEV  SIZE  FS  LABEL  MOUNTPOINT)" \
+        --prompt="disk> " \
+        --layout=reverse \
+        --border)" || exit 0
+
+      DEV="$(printf '%s' "$CHOICE" | awk '{print $1}')"
+      MNT="$(lsblk -rno MOUNTPOINT "$DEV" | head -n1)"
+
+      if [ -n "$MNT" ]; then
+        echo "Unmounting $DEV ($MNT)..."
+        udisksctl unmount -b "$DEV" || sudo umount "$DEV"
+      else
+        echo "Mounting $DEV..."
+        udisksctl mount -b "$DEV" || true
+      fi
+      sleep 0.6
+    done
+  '';
+
+  gpartedWrapper = pkgs.writeShellScriptBin "gparted-root" ''
+    set -euo pipefail
+    if command -v xhost >/dev/null 2>&1; then
+      xhost +SI:localuser:root >/dev/null 2>&1 || true
+    fi
+    exec sudo -E ${pkgs.gparted}/bin/gparted "$@"
+  '';
 in
 {
   home.packages = with pkgs; [
-    gnome-disk-utility # GUI disk & ISO/IMG manager (`gnome-disks`)
-    qemu-utils         # Lightweight `qemu-nbd` + `qemu-img` for VHDX/VHD/QCOW2/VMDK
-    vhdxMountScript    # One-command `vhdx-mount attach|detach|list` wrapper
+    gparted         # Visual partition & formatting manager (GTK3, 0 MB idle)
+    qemu-utils      # Lightweight `qemu-nbd` + `qemu-img` for VHDX/VHD/QCOW2/VMDK
+    vhdxMountScript # `vhdx-mount attach|detach|list`
+    diskMountTui    # Ultra-light `disk-mount` fzf TUI (~3 MB RAM)
+    gpartedWrapper  # `gparted-root` launcher for non-NixOS X11 polkit compatibility
   ];
 }
