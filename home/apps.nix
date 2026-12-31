@@ -6,6 +6,11 @@
 }:
 let
   cfg = config.my.desktopApps;
+
+  # Official Internxt CLI wrapper via Nix-managed Node 24 (no official Flathub/nixpkgs package)
+  internxtCli = pkgs.writeShellScriptBin "internxt" ''
+    exec ${pkgs.nodejs_24}/bin/npx --yes @internxt/cli "$@"
+  '';
 in
 {
   options.my.desktopApps = {
@@ -37,9 +42,12 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # Ensure the `flatpak` CLI is available in PATH (host distro flatpak is still
-    # recommended for desktop portals and system-wide integration).
-    home.packages = [ pkgs.flatpak ];
+    # Ensure `flatpak`, `internxt` CLI, and `rclone` (for WebDAV mounting) are in PATH.
+    home.packages = [
+      pkgs.flatpak
+      pkgs.rclone
+      internxtCli
+    ];
 
     services.flatpak = {
       enable = true;
@@ -81,9 +89,11 @@ in
         # "org.mozilla.firefox"
         # "app.zen_browser.zen"
 
-        # --- Extra Editors & Notes ---
+        # --- Notes & Knowledge ---
+        "md.obsidian.Obsidian" # Obsidian
+
+        # --- Extra Editors ---
         # "dev.zed.Zed"
-        # "md.obsidian.Obsidian"
 
         # --- Communication & Media ---
         # "dev.vencord.Vesktop"
