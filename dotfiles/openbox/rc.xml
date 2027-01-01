@@ -146,6 +146,9 @@
     <keybind key="W-l">
       <action name="Execute"><command>i3lock -c 1b1e20</command></action>
     </keybind>
+    <keybind key="C-S-Escape">
+      <action name="Execute"><command>xfce4-taskmanager</command></action>
+    </keybind>
 
     <!-- Screenshots (full + region selection, saved and copied to clipboard) -->
     <keybind key="Print">

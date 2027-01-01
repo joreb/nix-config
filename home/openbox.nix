@@ -179,6 +179,7 @@ in
         # Lightweight on-demand apps (0 MB idle when closed)
         thunar
         sakura
+        xfce4-taskmanager
         lxqt.pavucontrol-qt
         lxqt.obconf-qt
         micro

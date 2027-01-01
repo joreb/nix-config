@@ -61,6 +61,12 @@
     <item label="Passwords (KeePassXC)">
       <action name="Execute"><command>keepassxc</command></action>
     </item>
+    <item label="Task Manager">
+      <action name="Execute"><command>xfce4-taskmanager</command></action>
+    </item>
+    <item label="System Monitor (btop)">
+      <action name="Execute"><command>sakura -e btop</command></action>
+    </item>
     <item label="Screenshot (Area)">
       <action name="Execute"><command>ob-screenshot area</command></action>
     </item>
