@@ -27,11 +27,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798813119,
-        "narHash": "sha256-V/sCRDSN7RBtewEyANAS9bmr+m71sfMgVkofbKPhRUs=",
+        "lastModified": 1798817476,
+        "narHash": "sha256-S56lolmy4g1u5Dc/VXqFAEyo+c8K9xjmPfWz/bpxrK0=",
         "owner": "joreb",
         "repo": "narayam-config",
-        "rev": "f839fef3f6ede8b277ea04cfbf8f1effa87d1e89",
+        "rev": "de096362e39184ad344d447cdea887d6367970d3",
         "type": "github"
       },
       "original": {

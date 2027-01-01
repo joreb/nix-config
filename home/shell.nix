@@ -22,8 +22,9 @@ in
     RIPGREP_CONFIG_PATH = "${config.xdg.configHome}/ripgrep/ripgreprc";
   };
 
-  # Ensure rustup (~/.cargo/bin), uv (~/.local/bin), Blood (~/.blood/bin), and Antigravity CLI (`agy`) are on PATH
+  # Ensure rustup (~/.cargo/bin), uv (~/.local/bin), Blood (~/.blood/bin), narayam-memory, and Antigravity CLI (`agy`) are on PATH
   home.sessionPath = [
+    "$HOME/Github/narayam-memory/target/release"
     "$HOME/.gemini/antigravity-cli/bin"
     "$HOME/.blood/bin"
     "$HOME/.cargo/bin"
@@ -74,7 +75,7 @@ in
     shellAliases = commonAliases;
     interactiveShellInit = ''
       set -g fish_greeting
-      fish_add_path --prepend "$HOME/.gemini/antigravity-cli/bin" "$HOME/.blood/bin" "$HOME/.cargo/bin" "$HOME/.local/bin"
+      fish_add_path --prepend "$HOME/Github/narayam-memory/target/release" "$HOME/.gemini/antigravity-cli/bin" "$HOME/.blood/bin" "$HOME/.cargo/bin" "$HOME/.local/bin"
     '';
   };
 
