@@ -167,15 +167,15 @@ let
         mkdir -p "$(dirname "$FORK_DIR")"
         ${pkgs.git}/bin/git clone --depth 1 -b "$FORK_BRANCH" "$FORK_URL" "$FORK_DIR"
       fi
-      if [ ! -f "$FORK_DIR/cli/dist/index.js" ]; then
-        echo "==> Building Paperclip fork in $FORK_DIR..."
+      if [ ! -d "$FORK_DIR/ui/dist" ] || [ ! -f "$FORK_DIR/server/node_modules/tsx/dist/cli.mjs" ]; then
+        echo "==> Building Narayam fork in $FORK_DIR..."
         (cd "$FORK_DIR" && ${pkgs.pnpm}/bin/pnpm install && ${pkgs.pnpm}/bin/pnpm build)
       fi
     fi
 
     cd "$WORK_DIR"
 
-    if [ ! -x "$WORK_DIR/node_modules/.bin/paperclipai" ] && [ ! -f "$FORK_DIR/cli/dist/index.js" ]; then
+    if [ ! -x "$WORK_DIR/node_modules/.bin/paperclipai" ] && [ ! -f "$FORK_DIR/server/node_modules/tsx/dist/cli.mjs" ]; then
       echo "==> Installing Paperclip dependencies with pnpm..."
       ${pkgs.pnpm}/bin/pnpm install
     fi
