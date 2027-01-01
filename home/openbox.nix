@@ -86,6 +86,13 @@ let
     disabled_colors=#ff6e757c, #ff2a2e32, #ff3b4046, #ff31363b, #ff16181a, #ff232629, #ff6e757c, #ffffffff, #ff6e757c, #ff181a1c, #ff1f2225, #ff121416, #ff2a2e32, #ff6e757c, #ff225f87, #ff6d3f80, #ff1f2225, #ff000000, #ff2a2e32, #ff6e757c, #806e757c
     inactive_colors=#ffeff0f1, #ff31363b, #ff474d54, #ff3c4147, #ff191b1d, #ff272b2f, #ffeff0f1, #ffffffff, #ffeff0f1, #ff1b1e20, #ff232629, #ff141618, #ff1f485e, #ffeff0f1, #ff2980b9, #ff9b59b6, #ff232629, #ff000000, #ff31363b, #ffeff0f1, #80eff0f1
   '';
+
+  rcXmlFile = pkgs.writeText "openbox-rc.xml" (
+    builtins.replaceStrings
+      [ "<name>Breeze-Dark</name>" ]
+      [ "<name>${cfg.theme}</name>" ]
+      (builtins.readFile ../dotfiles/openbox/rc.xml)
+  );
 in
 {
   options.my.openboxKde = {
@@ -287,11 +294,7 @@ in
       "qt5ct/qt5ct.conf".text = qtctConf;
       "qt5ct/colors/breeze-dark.conf".text = breezeDarkQtColors;
 
-      # Openbox configuration (inject selected window theme into rc.xml)
-      "openbox/rc.xml".text = builtins.replaceStrings
-        [ "<name>Breeze-Dark</name>" ]
-        [ "<name>${cfg.theme}</name>" ]
-        (builtins.readFile ../dotfiles/openbox/rc.xml);
+      # Openbox configuration (rc.xml is installed writable via home.activation.openboxRcXml so obconf-qt can save)
       "openbox/menu.xml".source = ../dotfiles/openbox/menu.xml;
       "openbox/autostart" = {
         executable = true;
@@ -428,6 +431,29 @@ in
       "sakura/sakura.conf".source = ../dotfiles/sakura/sakura.conf;
       "Thunar/uca.xml".source = ../dotfiles/thunar/uca.xml;
     };
+
+    # Install a writable ~/.config/openbox/rc.xml copy (not a read-only /nix/store symlink)
+    # so obconf-qt can save theme/config changes without permission errors.
+    # Re-syncs automatically whenever dotfiles/openbox/rc.xml or my.openboxKde.theme changes.
+    home.activation.openboxRcXml = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      OB_DIR="${config.xdg.configHome}/openbox"
+      RC_FILE="$OB_DIR/rc.xml"
+      STAMP_FILE="$OB_DIR/.rc.xml.nix-source"
+      NEW_SRC="${rcXmlFile}"
+      LAST_SRC=""
+      if [ -f "$STAMP_FILE" ]; then
+        LAST_SRC="$(cat "$STAMP_FILE")"
+      fi
+
+      run mkdir -p "$OB_DIR"
+      if [ -L "$RC_FILE" ] || [ ! -f "$RC_FILE" ] || [ "$LAST_SRC" != "$NEW_SRC" ]; then
+        run rm -f "$RC_FILE"
+        run install -m 0644 "$NEW_SRC" "$RC_FILE"
+        if [ -z "''${DRY_RUN:-}" ]; then
+          printf '%s\n' "$NEW_SRC" > "$STAMP_FILE"
+        fi
+      fi
+    '';
 
     # Themes from addy-dclxvi/openbox-theme-collections, joreb/openbox-themes (fork), + custom Breeze-Dark
     xdg.dataFile =
