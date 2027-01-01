@@ -27,11 +27,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798817476,
-        "narHash": "sha256-S56lolmy4g1u5Dc/VXqFAEyo+c8K9xjmPfWz/bpxrK0=",
+        "lastModified": 1798821640,
+        "narHash": "sha256-43OaHcRKHQApXaKuz0W61LOmKlBSgyU2NPAoG2HHomg=",
         "owner": "joreb",
         "repo": "narayam-config",
-        "rev": "de096362e39184ad344d447cdea887d6367970d3",
+        "rev": "3363e3494248ecea55bb2c62dae92c4c0231e471",
         "type": "github"
       },
       "original": {
@@ -87,13 +87,30 @@
         "type": "github"
       }
     },
+    "openbox-themes-terroo": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1637862830,
+        "narHash": "sha256-USHun9e70I9PcnolNW0Z+oMDFlj2O97LFFKrMdqCAbs=",
+        "owner": "joreb",
+        "repo": "openbox-themes",
+        "rev": "c693df5c38893034885e8594df3bafc0bd68e9c5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "joreb",
+        "repo": "openbox-themes",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "home-manager": "home-manager",
         "narayam-config": "narayam-config",
         "nix-flatpak": "nix-flatpak",
         "nixpkgs": "nixpkgs",
-        "openbox-themes": "openbox-themes"
+        "openbox-themes": "openbox-themes",
+        "openbox-themes-terroo": "openbox-themes-terroo"
       }
     }
   },

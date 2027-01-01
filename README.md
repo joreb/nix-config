@@ -24,7 +24,7 @@ nix-config/
 │   ├── git.nix            # Git settings, aliases, ignores, and delta diff viewer
 │   ├── dotfiles.nix       # Neovim, tmux, and raw dotfiles from dotfiles/
 │   ├── homebrew.nix       # Custom Linuxbrew module (Brewfile link, PATH, optional autoSync)
-│   ├── openbox.nix        # Ultra-low-RAM KDE Breeze Dark Openbox desktop + addy-dclxvi themes
+│   ├── openbox.nix        # Ultra-low-RAM KDE Breeze Dark Openbox desktop + joreb/openbox-themes & addy-dclxvi themes
 │   ├── agents.nix         # Narayam (Paperclip fork), qwen-code, Node 24, isolated X11 bot display
 │   ├── apps.nix           # Declarative GUI desktop apps via nix-flatpak (Flathub & FlatPark) + KeePassXC Brave bridge
 │   └── disks.nix          # Lightweight disk-mount TUI, GParted, and VHDX/QCOW2 mounting (`vhdx-mount`)
@@ -50,7 +50,7 @@ Adding or changing anything takes two steps: edit the right file below, then app
 | **Homebrew CLI formula** | `brew/Brewfile` (`brew "<name>"`) | `brew search <name>` |
 | **Shell aliases, prompt, PATH** | `home/shell.nix` (`zsh`, `bash`, `fish`, `starship`) | Edit `commonAliases` or `home.sessionPath` |
 | **Git settings & aliases** | `home/git.nix` (`programs.git.settings`, `programs.gh`) | Standard Git config keys under `settings` |
-| **Openbox theme, RAM toggles, monitors** | `home/default.nix` (`my.openboxKde.*`) | Change `theme` (`"Breeze-Dark"`, `"Arc-Clone"`, `"Raven"`, `"Triste"`, etc.) or feature booleans |
+| **Openbox theme, RAM toggles, monitors** | `home/default.nix` (`my.openboxKde.*`) | Change `theme` (`"Breeze-Dark"`, `"Dracula"`, `"Nord-Openbox-theme"`, `"Arc-Darkest"`, `"Arc-Clone"`, etc.) or feature booleans |
 | **Openbox keybindings, menus, panel, terminal** | `dotfiles/openbox/{rc,menu}.xml`, `dotfiles/tint2/tint2rc`, `dotfiles/sakura/sakura.conf` | Edit directly; reload with `openbox --reconfigure` |
 | **New raw dotfile** | Add file to `dotfiles/` and link in `home/dotfiles.nix` | `home.file."..."` or `xdg.configFile."..."` |
 | **User identity (name, email, username)** | `flake.nix` (`user = { ... };`) | Update `username`, `homeDirectory`, `gitName`, `gitEmail` |
@@ -195,13 +195,13 @@ In `home/default.nix` under `my.openboxKde`:
 `home/agents.nix` installs **Node.js 24**, `pnpm`, `python3`, `uv`, **`qwen-code`**, and an isolated headless X11 stack (`Xvfb` + `openbox` + `xdotool` + `wmctrl` + `maim` + localhost-only `x11vnc`) so GUI-controlling bots can run in the background without hijacking your real mouse or keyboard. (`home/shell.nix` also puts `~/.blood/bin` on `PATH` after `make blood-install`.)
 
 ### Starting Narayam ([Ezhuthachan-Industries/narayam](https://github.com/Ezhuthachan-Industries/narayam))
-`flake.nix` pins `github:joreb/narayam-config` (linking its `config/opencode.json` to `~/.config/opencode/opencode.json` with your Ollama Cloud models) and defaults `my.agents.paperclip` to your lazy-loaded **`Ezhuthachan-Industries/narayam`** (`custom-slim`) fork at `~/Github/narayam` with workspace `~/Github/narayam-config`. Both `narayam` / `narayam-up` and `paperclip` / `paperclip-up` are provided:
+`flake.nix` pins `github:joreb/narayam-config` (linking its `config/opencode.json` to `~/.config/opencode/opencode.json` with your Ollama Cloud models and `narayam-memory` MCP server) and defaults `my.agents.narayam` to your lazy-loaded **`Ezhuthachan-Industries/narayam`** (`custom-slim`) build at `~/Github/narayam` with workspace `~/Github/narayam-config`:
 ```bash
 narayam-up                      # Clones/builds Narayam & workspace (if missing), onboards, and starts server
 narayam doctor                  # Run diagnostics from any directory
 narayam runtime setup antigravity
 ```
-Once initialized, you can set `my.agents.paperclip.enableService = true;` in `home/default.nix` to auto-start Narayam via a systemd user service on login.
+Once initialized, you can set `my.agents.narayam.enableService = true;` in `home/default.nix` to auto-start Narayam via a systemd user service (`narayam.service`) on login.
 
 ### Running GUI / PC-Control Bots on an Isolated Display (`:99`)
 ```bash

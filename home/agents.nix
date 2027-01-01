@@ -135,10 +135,10 @@ let
     esac
   '';
 
-  paperclipCli = pkgs.writeShellScriptBin "paperclip" ''
+  narayamCli = pkgs.writeShellScriptBin "narayam" ''
     set -euo pipefail
-    WORK_DIR="${cfg.paperclip.workDir}"
-    export NARAYAM_DIR="''${NARAYAM_DIR:-${cfg.paperclip.forkDir}}"
+    WORK_DIR="${cfg.narayam.workDir}"
+    export NARAYAM_DIR="''${NARAYAM_DIR:-${cfg.narayam.forkDir}}"
     export PAPERCLIP_FORK_DIR="''${PAPERCLIP_FORK_DIR:-$NARAYAM_DIR}"
     LAUNCHER="$WORK_DIR/narayam.sh"
     [ -x "$LAUNCHER" ] || LAUNCHER="$WORK_DIR/paperclip.sh"
@@ -149,13 +149,13 @@ let
     exec "$LAUNCHER" "$@"
   '';
 
-  paperclipUpScript = pkgs.writeShellScriptBin "paperclip-up" ''
+  narayamUpScript = pkgs.writeShellScriptBin "narayam-up" ''
     set -euo pipefail
-    WORK_DIR="${cfg.paperclip.workDir}"
-    REPO_URL="${cfg.paperclip.repoUrl}"
-    FORK_DIR="${cfg.paperclip.forkDir}"
-    FORK_URL="${cfg.paperclip.forkRepoUrl}"
-    FORK_BRANCH="${cfg.paperclip.forkBranch}"
+    WORK_DIR="${cfg.narayam.workDir}"
+    REPO_URL="${cfg.narayam.repoUrl}"
+    FORK_DIR="${cfg.narayam.forkDir}"
+    FORK_URL="${cfg.narayam.forkRepoUrl}"
+    FORK_BRANCH="${cfg.narayam.forkBranch}"
     export NARAYAM_DIR="''${NARAYAM_DIR:-$FORK_DIR}"
     export PAPERCLIP_FORK_DIR="''${PAPERCLIP_FORK_DIR:-$NARAYAM_DIR}"
 
@@ -165,14 +165,14 @@ let
       ${pkgs.git}/bin/git clone "$REPO_URL" "$WORK_DIR"
     fi
 
-    if [ "${if cfg.paperclip.useFork then "true" else "false"}" = "true" ]; then
+    if [ "${if cfg.narayam.useFork then "true" else "false"}" = "true" ]; then
       if [ ! -d "$FORK_DIR" ]; then
         echo "==> Cloning Narayam ($FORK_URL @ $FORK_BRANCH) into $FORK_DIR..."
         mkdir -p "$(dirname "$FORK_DIR")"
         ${pkgs.git}/bin/git clone --depth 1 -b "$FORK_BRANCH" "$FORK_URL" "$FORK_DIR"
       fi
       if [ ! -d "$FORK_DIR/ui/dist" ] || [ ! -f "$FORK_DIR/server/node_modules/tsx/dist/cli.mjs" ]; then
-        echo "==> Building Narayam fork in $FORK_DIR..."
+        echo "==> Building Narayam in $FORK_DIR..."
         (cd "$FORK_DIR" && ${pkgs.pnpm}/bin/pnpm install && ${pkgs.pnpm}/bin/pnpm build)
       fi
     fi
@@ -205,19 +205,19 @@ let
     fi
   '';
 
-  narayamCli = pkgs.writeShellScriptBin "narayam" ''
-    exec ${paperclipCli}/bin/paperclip "$@"
+  paperclipCli = pkgs.writeShellScriptBin "paperclip" ''
+    exec ${narayamCli}/bin/narayam "$@"
   '';
 
-  narayamUpScript = pkgs.writeShellScriptBin "narayam-up" ''
-    exec ${paperclipUpScript}/bin/paperclip-up "$@"
+  paperclipUpScript = pkgs.writeShellScriptBin "paperclip-up" ''
+    exec ${narayamUpScript}/bin/narayam-up "$@"
   '';
 in
 {
   options.my.agents = {
-    enable = lib.mkEnableOption "Paperclip AI runtime and isolated X11 virtual display for GUI bots";
+    enable = lib.mkEnableOption "Narayam AI runtime and isolated X11 virtual display for GUI bots";
 
-    paperclip = {
+    narayam = {
       enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
@@ -264,8 +264,8 @@ in
         type = lib.types.bool;
         default = false;
         description = ''
-          Enable a systemd user service (`paperclip.service`) to auto-start Paperclip on login.
-          Turn on after running `paperclip-up` once so `node_modules/` and `.env` exist.
+          Enable a systemd user service (`narayam.service`) to auto-start Narayam on login.
+          Turn on after running `narayam-up` once so the workspace and `.env` exist.
         '';
       };
     };
@@ -325,7 +325,7 @@ in
     home.packages =
       with pkgs;
       [
-        # Paperclip AI & modern agent runtimes
+        # Narayam & modern agent runtimes
         nodejs_24
         pnpm
         python3
@@ -344,11 +344,11 @@ in
         # Convenience CLI helpers
         agentDisplayScript
       ]
-      ++ lib.optionals cfg.paperclip.enable [
-        paperclipCli
-        paperclipUpScript
+      ++ lib.optionals cfg.narayam.enable [
         narayamCli
         narayamUpScript
+        paperclipCli
+        paperclipUpScript
       ]
       ++ lib.optional cfg.enableOllama ollamaPkg
       ++ lib.optionals cfg.enableVnc [
@@ -358,40 +358,40 @@ in
       ++ lib.optional cfg.installChromium chromium;
 
     # Link OpenCode config directly from the pinned github:joreb/narayam-config flake input
-    xdg.configFile."opencode/opencode.json" = lib.mkIf cfg.paperclip.enable {
+    xdg.configFile."opencode/opencode.json" = lib.mkIf cfg.narayam.enable {
       source = "${narayam-config}/config/opencode.json";
     };
 
     home.sessionVariables =
-      (lib.optionalAttrs cfg.paperclip.enable {
+      (lib.optionalAttrs cfg.narayam.enable {
         OPENCODE_CONFIG = "${config.xdg.configHome}/opencode/opencode.json";
         OPENCODE_ALLOW_ALL_MODELS = "true";
         OLLAMA_HOST = "http://127.0.0.1:11434";
-        NARAYAM_DIR = cfg.paperclip.forkDir;
-        PAPERCLIP_FORK_DIR = cfg.paperclip.forkDir;
+        NARAYAM_DIR = cfg.narayam.forkDir;
+        PAPERCLIP_FORK_DIR = cfg.narayam.forkDir;
       })
       // (lib.optionalAttrs cfg.installChromium {
         PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH = "${pkgs.chromium}/bin/chromium";
       });
 
     # Optional systemd user service for Narayam (enable after `narayam-up` initializes workspace)
-    systemd.user.services.paperclip = lib.mkIf (cfg.paperclip.enable && cfg.paperclip.enableService) {
+    systemd.user.services.narayam = lib.mkIf (cfg.narayam.enable && cfg.narayam.enableService) {
       Unit = {
         Description = "Narayam Local Server (joreb/narayam-config)";
         After = [ "network-online.target" ];
       };
       Service = {
         Type = "simple";
-        WorkingDirectory = cfg.paperclip.workDir;
+        WorkingDirectory = cfg.narayam.workDir;
         Environment = [
           "PATH=${pkgs.nodejs_24}/bin:${pkgs.pnpm}/bin:${pkgs.git}/bin:${pkgs.curl}/bin:${pkgs.coreutils}/bin:${pkgs.bash}/bin:/usr/bin:/bin"
           "OPENCODE_CONFIG=${config.xdg.configHome}/opencode/opencode.json"
           "OPENCODE_ALLOW_ALL_MODELS=true"
           "OLLAMA_HOST=http://127.0.0.1:11434"
-          "NARAYAM_DIR=${cfg.paperclip.forkDir}"
-          "PAPERCLIP_FORK_DIR=${cfg.paperclip.forkDir}"
+          "NARAYAM_DIR=${cfg.narayam.forkDir}"
+          "PAPERCLIP_FORK_DIR=${cfg.narayam.forkDir}"
         ];
-        ExecStart = "${cfg.paperclip.workDir}/narayam.sh run";
+        ExecStart = "${cfg.narayam.workDir}/narayam.sh run";
         Restart = "on-failure";
         RestartSec = "5s";
       };

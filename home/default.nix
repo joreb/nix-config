@@ -46,21 +46,21 @@
   # Ultra-low-RAM KDE Breeze Dark Openbox desktop (~40-60 MB idle RAM).
   my.openboxKde = {
     enable = true;
-    theme = "Breeze-Dark"; # Or any addy-dclxvi theme: "Arc-Clone", "Raven", "Triste", "Pelangi", "Blocks", etc.
+    theme = "Breeze-Dark"; # Or any joreb/openbox-themes ("Dracula", "Nord-Openbox-theme", "Arc-Darkest", "Yaru", ...) or addy-dclxvi theme
     enableCompositor = true; # Set false to drop picom (~12 MB less RAM)
     enableNotifications = true; # dunst (~6 MB RAM)
     enableSuperTap = true; # ksuperkey (~2 MB RAM): tap Super for Kickoff menu
     enableAudioTray = false; # Keep 0 MB idle; use volume keys / Super+M + pavucontrol
-    # Dual-monitor layout from monitorsetup_.sh (set null on single-monitor/other hosts)
+    # Dual-monitor layout when multiple screens are connected (auto-falls back to inbuilt screen when undocked)
     monitorCommand = "xrandr --output eDP-1 --off --output DP-1 --primary --mode 2560x1440 --pos 1920x0 --rotate normal --output HDMI-1 --off --output HDMI-2 --mode 1920x1080 --pos 0x119 --rotate normal";
     wallpaper = null; # Uses ~/.fehbg if present, else solid #1e2227
   };
 
-  # Narayam (Paperclip fork, Node 24) + isolated X11 virtual desktop (Xvfb + Openbox + local VNC)
+  # Narayam (Node 24) + isolated X11 virtual desktop (Xvfb + Openbox + local VNC)
   # so GUI-controlling bots can run in the background without stealing your real cursor.
   my.agents = {
     enable = true;
-    paperclip = {
+    narayam = {
       enable = true;
       workDir = "${user.homeDirectory}/Github/narayam-config";
       enableService = false; # Set true after running `narayam-up` once to auto-start on login
