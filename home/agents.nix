@@ -138,6 +138,7 @@ let
   paperclipCli = pkgs.writeShellScriptBin "paperclip" ''
     set -euo pipefail
     WORK_DIR="${cfg.paperclip.workDir}"
+    export PAPERCLIP_FORK_DIR="''${PAPERCLIP_FORK_DIR:-${cfg.paperclip.forkDir}}"
     if [ ! -x "$WORK_DIR/paperclip.sh" ]; then
       echo "Paperclip workspace not initialized at $WORK_DIR. Run: paperclip-up" >&2
       exit 1
@@ -149,6 +150,10 @@ let
     set -euo pipefail
     WORK_DIR="${cfg.paperclip.workDir}"
     REPO_URL="${cfg.paperclip.repoUrl}"
+    FORK_DIR="${cfg.paperclip.forkDir}"
+    FORK_URL="${cfg.paperclip.forkRepoUrl}"
+    FORK_BRANCH="${cfg.paperclip.forkBranch}"
+    export PAPERCLIP_FORK_DIR="''${PAPERCLIP_FORK_DIR:-$FORK_DIR}"
 
     if [ ! -d "$WORK_DIR" ]; then
       echo "==> Cloning $REPO_URL into $WORK_DIR..."
@@ -156,9 +161,21 @@ let
       ${pkgs.git}/bin/git clone "$REPO_URL" "$WORK_DIR"
     fi
 
+    if [ "${if cfg.paperclip.useFork then "true" else "false"}" = "true" ]; then
+      if [ ! -d "$FORK_DIR" ]; then
+        echo "==> Cloning Paperclip fork ($FORK_URL @ $FORK_BRANCH) into $FORK_DIR..."
+        mkdir -p "$(dirname "$FORK_DIR")"
+        ${pkgs.git}/bin/git clone --depth 1 -b "$FORK_BRANCH" "$FORK_URL" "$FORK_DIR"
+      fi
+      if [ ! -f "$FORK_DIR/cli/dist/index.js" ]; then
+        echo "==> Building Paperclip fork in $FORK_DIR..."
+        (cd "$FORK_DIR" && ${pkgs.pnpm}/bin/pnpm install && ${pkgs.pnpm}/bin/pnpm build)
+      fi
+    fi
+
     cd "$WORK_DIR"
 
-    if [ ! -x "$WORK_DIR/node_modules/.bin/paperclipai" ]; then
+    if [ ! -x "$WORK_DIR/node_modules/.bin/paperclipai" ] && [ ! -f "$FORK_DIR/cli/dist/index.js" ]; then
       echo "==> Installing Paperclip dependencies with pnpm..."
       ${pkgs.pnpm}/bin/pnpm install
     fi
@@ -174,11 +191,19 @@ let
     fi
 
     if [ $# -eq 0 ]; then
-      echo "==> Starting Paperclip AI local server..."
+      echo "==> Starting Narayam (Paperclip AI) local server..."
       exec "$WORK_DIR/paperclip.sh" run
     else
       exec "$WORK_DIR/paperclip.sh" "$@"
     fi
+  '';
+
+  narayamCli = pkgs.writeShellScriptBin "narayam" ''
+    exec ${paperclipCli}/bin/paperclip "$@"
+  '';
+
+  narayamUpScript = pkgs.writeShellScriptBin "narayam-up" ''
+    exec ${paperclipUpScript}/bin/paperclip-up "$@"
   '';
 in
 {
@@ -202,6 +227,30 @@ in
         type = lib.types.str;
         default = "${config.home.homeDirectory}/Github/paperclip_config";
         description = "Local directory containing the paperclip_config workspace.";
+      };
+
+      useFork = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Run Narayam (Ezhuthachan-Industries/narayam, lazy-loaded Paperclip fork) instead of npm paperclipai.";
+      };
+
+      forkRepoUrl = lib.mkOption {
+        type = lib.types.str;
+        default = "https://github.com/Ezhuthachan-Industries/narayam.git";
+        description = "Git URL of the Narayam (Paperclip fork) repository.";
+      };
+
+      forkBranch = lib.mkOption {
+        type = lib.types.str;
+        default = "custom-slim";
+        description = "Branch checked out in the Narayam repository.";
+      };
+
+      forkDir = lib.mkOption {
+        type = lib.types.str;
+        default = "${config.home.homeDirectory}/Github/narayam";
+        description = "Local directory containing the cloned Ezhuthachan-Industries/narayam repository.";
       };
 
       enableService = lib.mkOption {
@@ -274,6 +323,7 @@ in
         pnpm
         python3
         uv
+        qwen-code
 
         # Isolated headless X11 GUI-bot stack (~30 MB RAM when active, 0 MB when stopped)
         xorg-server # Provides Xvfb
@@ -290,6 +340,8 @@ in
       ++ lib.optionals cfg.paperclip.enable [
         paperclipCli
         paperclipUpScript
+        narayamCli
+        narayamUpScript
       ]
       ++ lib.optional cfg.enableOllama ollamaPkg
       ++ lib.optionals cfg.enableVnc [
@@ -308,6 +360,7 @@ in
         OPENCODE_CONFIG = "${config.xdg.configHome}/opencode/opencode.json";
         OPENCODE_ALLOW_ALL_MODELS = "true";
         OLLAMA_HOST = "http://127.0.0.1:11434";
+        PAPERCLIP_FORK_DIR = cfg.paperclip.forkDir;
       })
       // (lib.optionalAttrs cfg.installChromium {
         PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH = "${pkgs.chromium}/bin/chromium";
@@ -327,6 +380,7 @@ in
           "OPENCODE_CONFIG=${config.xdg.configHome}/opencode/opencode.json"
           "OPENCODE_ALLOW_ALL_MODELS=true"
           "OLLAMA_HOST=http://127.0.0.1:11434"
+          "PAPERCLIP_FORK_DIR=${cfg.paperclip.forkDir}"
         ];
         ExecStart = "${cfg.paperclip.workDir}/paperclip.sh run";
         Restart = "on-failure";
