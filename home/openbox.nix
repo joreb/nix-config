@@ -3,24 +3,30 @@
   lib,
   pkgs,
   openbox-themes,
+  openbox-themes-terroo,
   ...
 }:
 let
   cfg = config.my.openboxKde;
 
-  # Automatically expose every valid Openbox theme from addy-dclxvi/openbox-theme-collections
-  addyThemes = lib.filterAttrs (
-    name: type:
-    type == "directory" && builtins.pathExists "${openbox-themes}/${name}/openbox-3/themerc"
-  ) (builtins.readDir openbox-themes);
+  # Automatically expose every valid Openbox theme directory (<name>/openbox-3/themerc)
+  mkThemeFiles =
+    src:
+    let
+      themes = lib.filterAttrs (
+        name: type: type == "directory" && builtins.pathExists "${src}/${name}/openbox-3/themerc"
+      ) (builtins.readDir src);
+    in
+    lib.mapAttrs' (
+      name: _:
+      lib.nameValuePair "themes/${name}" {
+        source = "${src}/${name}";
+        recursive = true;
+      }
+    ) themes;
 
-  addyThemeFiles = lib.mapAttrs' (
-    name: _:
-    lib.nameValuePair "themes/${name}" {
-      source = "${openbox-themes}/${name}";
-      recursive = true;
-    }
-  ) addyThemes;
+  addyThemeFiles = mkThemeFiles openbox-themes;
+  terrooThemeFiles = mkThemeFiles openbox-themes-terroo;
 
   screenshotScript = pkgs.writeShellScriptBin "ob-screenshot" ''
     set -euo pipefail
@@ -89,9 +95,12 @@ in
       type = lib.types.str;
       default = "Breeze-Dark";
       description = ''
-        Active Openbox window theme name. Use "Breeze-Dark" or any theme from
-        addy-dclxvi/openbox-theme-collections (e.g. "Arc-Clone", "Raven", "Triste",
-        "Pelangi", "Blocks", "Numix-Clone", "Vent").
+        Active Openbox window theme name. Use "Breeze-Dark", any theme from
+        joreb/openbox-themes (e.g. "Dracula", "Dracula-withoutBorder",
+        "Nord-Openbox-theme", "Arc-Darkest", "Box-Dark", "Prismatic-Night",
+        "Surreal_Gentoo", "Yaru"), or any theme from
+        addy-dclxvi/openbox-theme-collections (e.g. "Arc-Clone", "Raven-Crimson",
+        "Triste-Froly", "Pelangi", "Blocks", "Numix-Clone", "Vent").
       '';
     };
 
@@ -138,8 +147,20 @@ in
       type = lib.types.nullOr lib.types.str;
       default = null;
       description = ''
-        Optional synchronous xrandr command run before tint2 and wallpaper so multi-monitor
-        layouts never race on login. Set null on single-monitor or portable hosts.
+        Optional synchronous xrandr command run before tint2 and wallpaper when multiple
+        screens are connected so multi-monitor layouts never race on login. When only one
+        screen is connected, the inbuilt display (or singleMonitorCommand) is used instead.
+        Set null on single-monitor or portable hosts.
+      '';
+    };
+
+    singleMonitorCommand = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = ''
+        Optional synchronous xrandr command run when only a single screen is connected.
+        If null, automatically enables the inbuilt display (eDP*/LVDS*, or the single
+        connected output) as primary and turns off disconnected outputs.
       '';
     };
 
@@ -281,12 +302,49 @@ in
           export XDG_CURRENT_DESKTOP="Openbox"
           export QT_QPA_PLATFORMTHEME="qt6ct"
 
-          # 1. Monitor layout runs synchronously FIRST so tint2 and wallpaper never race
+          # 1. Monitor layout runs synchronously FIRST so tint2 and wallpaper never race.
+          #    If multiple screens are connected, apply the multiscreen layout;
+          #    otherwise, enable the inbuilt screen.
           ${
             if cfg.monitorCommand != null then
               ''
                 if command -v xrandr >/dev/null 2>&1; then
-                  ${cfg.monitorCommand} || true
+                  XRANDR_QUERY="$(xrandr --query)"
+                  CONNECTED_OUTPUTS="$(printf '%s\n' "$XRANDR_QUERY" | awk '/ connected/{print $1}')"
+                  DISCONNECTED_OUTPUTS="$(printf '%s\n' "$XRANDR_QUERY" | awk '/ disconnected/{print $1}')"
+                  SCREEN_COUNT="$(printf '%s\n' "$CONNECTED_OUTPUTS" | awk 'NF{c++} END{print c+0}')"
+
+                  if [ "$SCREEN_COUNT" -gt 1 ]; then
+                    if ! ${cfg.monitorCommand}; then
+                      FALLBACK_ARGS=""
+                      for OUT in $CONNECTED_OUTPUTS; do
+                        FALLBACK_ARGS="$FALLBACK_ARGS --output $OUT --auto"
+                      done
+                      for OUT in $DISCONNECTED_OUTPUTS; do
+                        FALLBACK_ARGS="$FALLBACK_ARGS --output $OUT --off"
+                      done
+                      [ -n "$FALLBACK_ARGS" ] && xrandr $FALLBACK_ARGS || true
+                    fi
+                  else
+                    ${
+                      if cfg.singleMonitorCommand != null then
+                        ''
+                          ${cfg.singleMonitorCommand} || true
+                        ''
+                      else
+                        ''
+                          INBUILT="$(printf '%s\n' "$CONNECTED_OUTPUTS" | grep -E '^(eDP|LVDS)' | head -n 1 || true)"
+                          [ -n "$INBUILT" ] || INBUILT="$(printf '%s\n' "$CONNECTED_OUTPUTS" | head -n 1 || true)"
+                          OFF_ARGS=""
+                          for OUT in $DISCONNECTED_OUTPUTS; do
+                            OFF_ARGS="$OFF_ARGS --output $OUT --off"
+                          done
+                          if [ -n "$INBUILT" ]; then
+                            xrandr --output "$INBUILT" --primary --auto $OFF_ARGS || true
+                          fi
+                        ''
+                    }
+                  fi
                 fi
               ''
             else
@@ -371,15 +429,16 @@ in
       "Thunar/uca.xml".source = ../dotfiles/thunar/uca.xml;
     };
 
-    # Custom Breeze-Dark theme + all themes from addy-dclxvi/openbox-theme-collections
+    # Themes from addy-dclxvi/openbox-theme-collections, joreb/openbox-themes (fork), + custom Breeze-Dark
     xdg.dataFile =
-      {
+      addyThemeFiles
+      // terrooThemeFiles
+      // {
         "themes/Breeze-Dark/openbox-3/themerc".source = ../dotfiles/openbox/theme/themerc;
         "themes/Breeze-Dark/openbox-3/close.xbm".source = ../dotfiles/openbox/theme/close.xbm;
         "themes/Breeze-Dark/openbox-3/max.xbm".source = ../dotfiles/openbox/theme/max.xbm;
         "themes/Breeze-Dark/openbox-3/max_toggled.xbm".source = ../dotfiles/openbox/theme/max_toggled.xbm;
         "themes/Breeze-Dark/openbox-3/iconify.xbm".source = ../dotfiles/openbox/theme/iconify.xbm;
-      }
-      // addyThemeFiles;
+      };
   };
 }

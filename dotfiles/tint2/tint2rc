@@ -75,8 +75,8 @@ panel_dock = 0
 panel_pivot_struts = 0
 panel_position = bottom center horizontal
 panel_layer = top
-# Use "primary" for DP-1 only, or "all" for a panel on every monitor
-panel_monitor = primary
+# Show a panel on every active monitor ("primary" for primary monitor only)
+panel_monitor = all
 panel_shrink = 0
 autohide = 0
 strut_policy = follow_size

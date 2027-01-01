@@ -27,6 +27,12 @@
       url = "github:addy-dclxvi/openbox-theme-collections";
       flake = false;
     };
+
+    # Forked Openbox theme collection (terroo/openbox-themes)
+    openbox-themes-terroo = {
+      url = "github:joreb/openbox-themes";
+      flake = false;
+    };
   };
 
   outputs =
@@ -36,6 +42,7 @@
       nix-flatpak,
       narayam-config,
       openbox-themes,
+      openbox-themes-terroo,
       ...
     }:
     let
@@ -71,7 +78,12 @@
         home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
           extraSpecialArgs = {
-            inherit system narayam-config openbox-themes;
+            inherit
+              system
+              narayam-config
+              openbox-themes
+              openbox-themes-terroo
+              ;
             user = user // {
               inherit username homeDirectory;
             };
