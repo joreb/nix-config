@@ -123,7 +123,7 @@ make agy-install     # Install/update Google Antigravity CLI (agy)
 make blood-install   # Install/update Blood compiler toolchain (~/.blood/bin)
 make ollama-install  # Install/update Ollama via official prebuilt GPU installer
 make tailscale-install # Install/enable Tailscale VPN daemon
-make paperclip-up    # Bootstrap & launch Narayam (Paperclip fork) workspace
+make narayam-up      # Bootstrap & launch Narayam (joreb/narayam-config) workspace
 make check           # Validate the Nix flake and Brewfile
 make fmt             # Format Nix files with nixfmt
 make gc              # Clean old Nix generations and Homebrew cache
@@ -195,7 +195,7 @@ In `home/default.nix` under `my.openboxKde`:
 `home/agents.nix` installs **Node.js 24**, `pnpm`, `python3`, `uv`, **`qwen-code`**, and an isolated headless X11 stack (`Xvfb` + `openbox` + `xdotool` + `wmctrl` + `maim` + localhost-only `x11vnc`) so GUI-controlling bots can run in the background without hijacking your real mouse or keyboard. (`home/shell.nix` also puts `~/.blood/bin` on `PATH` after `make blood-install`.)
 
 ### Starting Narayam ([Ezhuthachan-Industries/narayam](https://github.com/Ezhuthachan-Industries/narayam))
-`flake.nix` pins `github:joreb/paperclip_config` (linking its `config/opencode.json` to `~/.config/opencode/opencode.json` with your Ollama Cloud models) and defaults `my.agents.paperclip` to your lazy-loaded **`Ezhuthachan-Industries/narayam`** (`custom-slim`) fork at `~/Github/narayam`. Both `narayam` / `narayam-up` and `paperclip` / `paperclip-up` are provided:
+`flake.nix` pins `github:joreb/narayam-config` (linking its `config/opencode.json` to `~/.config/opencode/opencode.json` with your Ollama Cloud models) and defaults `my.agents.paperclip` to your lazy-loaded **`Ezhuthachan-Industries/narayam`** (`custom-slim`) fork at `~/Github/narayam` with workspace `~/Github/narayam-config`. Both `narayam` / `narayam-up` and `paperclip` / `paperclip-up` are provided:
 ```bash
 narayam-up                      # Clones/builds Narayam & workspace (if missing), onboards, and starts server
 narayam doctor                  # Run diagnostics from any directory

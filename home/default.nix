@@ -56,14 +56,14 @@
     wallpaper = null; # Uses ~/.fehbg if present, else solid #1e2227
   };
 
-  # Paperclip AI (Node 24) + isolated X11 virtual desktop (Xvfb + Openbox + local VNC)
+  # Narayam (Paperclip fork, Node 24) + isolated X11 virtual desktop (Xvfb + Openbox + local VNC)
   # so GUI-controlling bots can run in the background without stealing your real cursor.
   my.agents = {
     enable = true;
     paperclip = {
       enable = true;
-      workDir = "${user.homeDirectory}/Github/paperclip_config";
-      enableService = false; # Set true after running `paperclip-up` once to auto-start on login
+      workDir = "${user.homeDirectory}/Github/narayam-config";
+      enableService = false; # Set true after running `narayam-up` once to auto-start on login
     };
     display = ":99";
     resolution = "1920x1080x24";

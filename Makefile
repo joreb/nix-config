@@ -3,7 +3,7 @@ SYSTEM := $(if $(filter x86_64 amd64,$(ARCH)),x86_64-linux,aarch64-linux)
 PROFILE ?= $(USER)@$(SYSTEM)
 BREW ?= $(shell command -v brew 2>/dev/null || echo /home/linuxbrew/.linuxbrew/bin/brew)
 
-.PHONY: help bootstrap switch hm update upgrade-all brew-sync brew-clean brew-dump flatpak-dump flatpak-update agy-install ollama-install tailscale-install blood-install paperclip-up openbox-session check fmt gc
+.PHONY: help bootstrap switch hm update upgrade-all brew-sync brew-clean brew-dump flatpak-dump flatpak-update agy-install ollama-install tailscale-install blood-install narayam-up paperclip-up openbox-session check fmt gc
 
 help:
 	@echo "Targets:"
@@ -21,7 +21,7 @@ help:
 	@echo "  make ollama-install     Install/update Ollama via official prebuilt GPU installer"
 	@echo "  make tailscale-install  Install/enable Tailscale daemon (tailscaled) and set user operator"
 	@echo "  make blood-install      Install/update Blood compiler toolchain (~/.blood/bin)"
-	@echo "  make paperclip-up       Install deps, onboard (if first run), and start joreb/paperclip_config"
+	@echo "  make narayam-up         Install deps, onboard (if first run), and start joreb/narayam-config"
 	@echo "  make openbox-session    Register 'Openbox (KDE-Light / Nix)' in /usr/share/xsessions"
 	@echo "  make check              Validate Nix flake and Homebrew bundle"
 	@echo "  make fmt                Format Nix files with nixfmt"
@@ -89,8 +89,10 @@ tailscale-install:
 blood-install:
 	curl -fsSL https://blood-lang.org/install.sh | sh
 
-paperclip-up:
-	paperclip-up
+narayam-up:
+	narayam-up
+
+paperclip-up: narayam-up
 
 openbox-session:
 	./scripts/install-openbox-session.sh

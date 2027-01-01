@@ -2,7 +2,7 @@
   config,
   lib,
   pkgs,
-  paperclip-config,
+  narayam-config,
   ...
 }:
 let
@@ -138,12 +138,15 @@ let
   paperclipCli = pkgs.writeShellScriptBin "paperclip" ''
     set -euo pipefail
     WORK_DIR="${cfg.paperclip.workDir}"
-    export PAPERCLIP_FORK_DIR="''${PAPERCLIP_FORK_DIR:-${cfg.paperclip.forkDir}}"
-    if [ ! -x "$WORK_DIR/paperclip.sh" ]; then
-      echo "Paperclip workspace not initialized at $WORK_DIR. Run: paperclip-up" >&2
+    export NARAYAM_DIR="''${NARAYAM_DIR:-${cfg.paperclip.forkDir}}"
+    export PAPERCLIP_FORK_DIR="''${PAPERCLIP_FORK_DIR:-$NARAYAM_DIR}"
+    LAUNCHER="$WORK_DIR/narayam.sh"
+    [ -x "$LAUNCHER" ] || LAUNCHER="$WORK_DIR/paperclip.sh"
+    if [ ! -x "$LAUNCHER" ]; then
+      echo "Narayam workspace not initialized at $WORK_DIR. Run: narayam-up" >&2
       exit 1
     fi
-    exec "$WORK_DIR/paperclip.sh" "$@"
+    exec "$LAUNCHER" "$@"
   '';
 
   paperclipUpScript = pkgs.writeShellScriptBin "paperclip-up" ''
@@ -153,7 +156,8 @@ let
     FORK_DIR="${cfg.paperclip.forkDir}"
     FORK_URL="${cfg.paperclip.forkRepoUrl}"
     FORK_BRANCH="${cfg.paperclip.forkBranch}"
-    export PAPERCLIP_FORK_DIR="''${PAPERCLIP_FORK_DIR:-$FORK_DIR}"
+    export NARAYAM_DIR="''${NARAYAM_DIR:-$FORK_DIR}"
+    export PAPERCLIP_FORK_DIR="''${PAPERCLIP_FORK_DIR:-$NARAYAM_DIR}"
 
     if [ ! -d "$WORK_DIR" ]; then
       echo "==> Cloning $REPO_URL into $WORK_DIR..."
@@ -163,7 +167,7 @@ let
 
     if [ "${if cfg.paperclip.useFork then "true" else "false"}" = "true" ]; then
       if [ ! -d "$FORK_DIR" ]; then
-        echo "==> Cloning Paperclip fork ($FORK_URL @ $FORK_BRANCH) into $FORK_DIR..."
+        echo "==> Cloning Narayam ($FORK_URL @ $FORK_BRANCH) into $FORK_DIR..."
         mkdir -p "$(dirname "$FORK_DIR")"
         ${pkgs.git}/bin/git clone --depth 1 -b "$FORK_BRANCH" "$FORK_URL" "$FORK_DIR"
       fi
@@ -176,7 +180,7 @@ let
     cd "$WORK_DIR"
 
     if [ ! -x "$WORK_DIR/node_modules/.bin/paperclipai" ] && [ ! -f "$FORK_DIR/server/node_modules/tsx/dist/cli.mjs" ]; then
-      echo "==> Installing Paperclip dependencies with pnpm..."
+      echo "==> Installing workspace dependencies with pnpm..."
       ${pkgs.pnpm}/bin/pnpm install
     fi
 
@@ -185,16 +189,19 @@ let
       cp -n "$WORK_DIR/.env.example" "$WORK_DIR/.env"
     fi
 
+    LAUNCHER="$WORK_DIR/narayam.sh"
+    [ -x "$LAUNCHER" ] || LAUNCHER="$WORK_DIR/paperclip.sh"
+
     if [ ! -d "$WORK_DIR/data" ]; then
-      echo "==> Running first-time Paperclip onboarding..."
-      "$WORK_DIR/paperclip.sh" onboard --yes
+      echo "==> Running first-time Narayam onboarding..."
+      "$LAUNCHER" onboard --yes
     fi
 
     if [ $# -eq 0 ]; then
-      echo "==> Starting Narayam (Paperclip AI) local server..."
-      exec "$WORK_DIR/paperclip.sh" run
+      echo "==> Starting Narayam local server..."
+      exec "$LAUNCHER" run
     else
-      exec "$WORK_DIR/paperclip.sh" "$@"
+      exec "$LAUNCHER" "$@"
     fi
   '';
 
@@ -214,19 +221,19 @@ in
       enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Wire joreb/paperclip_config (OpenCode config, CLI wrappers, optional user service).";
+        description = "Wire joreb/narayam-config (OpenCode config, CLI wrappers, optional user service).";
       };
 
       repoUrl = lib.mkOption {
         type = lib.types.str;
-        default = "https://github.com/joreb/paperclip_config.git";
-        description = "Git URL cloned by paperclip-up when bootstrapping on a new machine.";
+        default = "https://github.com/joreb/narayam-config.git";
+        description = "Git URL cloned by narayam-up when bootstrapping on a new machine.";
       };
 
       workDir = lib.mkOption {
         type = lib.types.str;
-        default = "${config.home.homeDirectory}/Github/paperclip_config";
-        description = "Local directory containing the paperclip_config workspace.";
+        default = "${config.home.homeDirectory}/Github/narayam-config";
+        description = "Local directory containing the narayam-config workspace.";
       };
 
       useFork = lib.mkOption {
@@ -350,9 +357,9 @@ in
       ]
       ++ lib.optional cfg.installChromium chromium;
 
-    # Link OpenCode config directly from the pinned github:joreb/paperclip_config flake input
+    # Link OpenCode config directly from the pinned github:joreb/narayam-config flake input
     xdg.configFile."opencode/opencode.json" = lib.mkIf cfg.paperclip.enable {
-      source = "${paperclip-config}/config/opencode.json";
+      source = "${narayam-config}/config/opencode.json";
     };
 
     home.sessionVariables =
@@ -360,16 +367,17 @@ in
         OPENCODE_CONFIG = "${config.xdg.configHome}/opencode/opencode.json";
         OPENCODE_ALLOW_ALL_MODELS = "true";
         OLLAMA_HOST = "http://127.0.0.1:11434";
+        NARAYAM_DIR = cfg.paperclip.forkDir;
         PAPERCLIP_FORK_DIR = cfg.paperclip.forkDir;
       })
       // (lib.optionalAttrs cfg.installChromium {
         PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH = "${pkgs.chromium}/bin/chromium";
       });
 
-    # Optional systemd user service for Paperclip (enable after `paperclip-up` initializes workspace)
+    # Optional systemd user service for Narayam (enable after `narayam-up` initializes workspace)
     systemd.user.services.paperclip = lib.mkIf (cfg.paperclip.enable && cfg.paperclip.enableService) {
       Unit = {
-        Description = "Paperclip AI Local Server (joreb/paperclip_config)";
+        Description = "Narayam Local Server (joreb/narayam-config)";
         After = [ "network-online.target" ];
       };
       Service = {
@@ -380,9 +388,10 @@ in
           "OPENCODE_CONFIG=${config.xdg.configHome}/opencode/opencode.json"
           "OPENCODE_ALLOW_ALL_MODELS=true"
           "OLLAMA_HOST=http://127.0.0.1:11434"
+          "NARAYAM_DIR=${cfg.paperclip.forkDir}"
           "PAPERCLIP_FORK_DIR=${cfg.paperclip.forkDir}"
         ];
-        ExecStart = "${cfg.paperclip.workDir}/paperclip.sh run";
+        ExecStart = "${cfg.paperclip.workDir}/narayam.sh run";
         Restart = "on-failure";
         RestartSec = "5s";
       };

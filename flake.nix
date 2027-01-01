@@ -16,9 +16,9 @@
     # Declarative Flatpak management inside Home Manager (zero nixGL/Mesa headaches on non-NixOS)
     nix-flatpak.url = "github:gmodena/nix-flatpak";
 
-    # Personal Paperclip AI local workspace (OpenCode + Ollama + Antigravity)
-    paperclip-config = {
-      url = "github:joreb/paperclip_config";
+    # Personal Narayam (Paperclip fork) local workspace (OpenCode + Ollama + Antigravity)
+    narayam-config = {
+      url = "github:joreb/narayam-config";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -34,7 +34,7 @@
       nixpkgs,
       home-manager,
       nix-flatpak,
-      paperclip-config,
+      narayam-config,
       openbox-themes,
       ...
     }:
@@ -71,7 +71,7 @@
         home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
           extraSpecialArgs = {
-            inherit system paperclip-config openbox-themes;
+            inherit system narayam-config openbox-themes;
             user = user // {
               inherit username homeDirectory;
             };
