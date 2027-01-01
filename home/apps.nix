@@ -7,11 +7,6 @@
 let
   cfg = config.my.desktopApps;
 
-  # Official Internxt CLI wrapper via Nix-managed Node 24 (no official Flathub/nixpkgs package)
-  internxtCli = pkgs.writeShellScriptBin "internxt" ''
-    exec ${pkgs.nodejs_24}/bin/npx --yes @internxt/cli "$@"
-  '';
-
   # Native messaging bridge files copied as real files (not /nix/store symlinks)
   # so Flatpak Brave can invoke host `keepassxc-proxy` via `flatpak-spawn --host`.
   braveKeePassWrapperPath = "${config.home.homeDirectory}/.var/app/com.brave.Browser/data/bin/keepassxc-proxy-wrapper.sh";
@@ -62,11 +57,10 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # Ensure `flatpak`, `internxt` CLI, and `rclone` (for WebDAV mounting) are in PATH.
+    # Ensure `flatpak` and `rclone` are in PATH.
     home.packages = [
       pkgs.flatpak
       pkgs.rclone
-      internxtCli
     ];
 
     services.flatpak = {
@@ -92,9 +86,13 @@ in
       # Run `make flatpak-dump` to print app IDs currently installed on your machine,
       # then uncomment or add the ones you want below.
       packages = [
-        # --- Utilities ---
+        # --- Utilities & Cloud Storage ---
         "com.github.tchx84.Flatseal" # GUI permission manager for Flatpak apps
         "dev.deedles.Trayscale" # Tailscale GUI frontend (connects to host tailscaled)
+        {
+          appId = "com.internxt.drive";
+          origin = "flatpark";
+        }
 
         # --- AI & Local Models ---
         # Note: Neither Ollama nor Google Antigravity (`agy`) has an official Flathub package.
