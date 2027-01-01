@@ -46,7 +46,7 @@
   # Ultra-low-RAM KDE Breeze Dark Openbox desktop (~40-60 MB idle RAM).
   my.openboxKde = {
     enable = true;
-    theme = "Breeze-Dark"; # Or any joreb/openbox-themes ("Dracula", "Nord-Openbox-theme", "Arc-Darkest", "Yaru", ...) or addy-dclxvi theme
+    theme = "Breeze-Dark"; # Full-desktop preset: "Nord", "Dracula", "Catppuccin-Mocha", "Arc-Darkest", "Breeze-Dark", or any openbox-themes palette (live switch: `ob-theme <name>`)
     enableCompositor = true; # Set false to drop picom (~12 MB less RAM)
     enableNotifications = true; # dunst (~6 MB RAM)
     enableSuperTap = true; # ksuperkey (~2 MB RAM): tap Super for Kickoff menu

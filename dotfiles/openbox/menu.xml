@@ -26,6 +26,61 @@
       <action name="Execute"><command>arandr</command></action>
     </item>
     <menu id="personalize-menu" label="Personalize">
+      <menu id="desktop-theme-menu" label="Full Desktop Theme">
+        <item label="Nord">
+          <action name="Execute"><command>ob-theme Nord</command></action>
+        </item>
+        <item label="Dracula">
+          <action name="Execute"><command>ob-theme Dracula</command></action>
+        </item>
+        <item label="Dracula (No Border)">
+          <action name="Execute"><command>ob-theme Dracula-withoutBorder</command></action>
+        </item>
+        <item label="Catppuccin Mocha">
+          <action name="Execute"><command>ob-theme Catppuccin-Mocha</command></action>
+        </item>
+        <item label="Arc-Darkest">
+          <action name="Execute"><command>ob-theme Arc-Darkest</command></action>
+        </item>
+        <item label="Breeze-Dark (KDE)">
+          <action name="Execute"><command>ob-theme Breeze-Dark</command></action>
+        </item>
+        <separator label="Repo Palettes (openbox-themes)"/>
+        <item label="Joy">
+          <action name="Execute"><command>ob-theme Joy</command></action>
+        </item>
+        <item label="Box-Dark">
+          <action name="Execute"><command>ob-theme Box-Dark</command></action>
+        </item>
+        <item label="Afterpiece">
+          <action name="Execute"><command>ob-theme Afterpiece</command></action>
+        </item>
+        <item label="Pelangi">
+          <action name="Execute"><command>ob-theme Pelangi</command></action>
+        </item>
+        <item label="Prismatic-Night">
+          <action name="Execute"><command>ob-theme Prismatic-Night</command></action>
+        </item>
+        <item label="Raven-Crimson">
+          <action name="Execute"><command>ob-theme Raven-Crimson</command></action>
+        </item>
+        <item label="Surreal_Gentoo">
+          <action name="Execute"><command>ob-theme Surreal_Gentoo</command></action>
+        </item>
+        <item label="Yaru">
+          <action name="Execute"><command>ob-theme Yaru</command></action>
+        </item>
+        <item label="Lovely (Light)">
+          <action name="Execute"><command>ob-theme Lovely</command></action>
+        </item>
+        <item label="Blocks (Light)">
+          <action name="Execute"><command>ob-theme Blocks</command></action>
+        </item>
+        <item label="Clair-Crimson (Light)">
+          <action name="Execute"><command>ob-theme Clair-Crimson</command></action>
+        </item>
+      </menu>
+      <separator/>
       <item label="Themes &amp; Appearance (GTK)">
         <action name="Execute"><command>lxappearance</command></action>
       </item>

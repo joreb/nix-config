@@ -24,7 +24,7 @@ nix-config/
 │   ├── git.nix            # Git settings, aliases, ignores, and delta diff viewer
 │   ├── dotfiles.nix       # Neovim, tmux, and raw dotfiles from dotfiles/
 │   ├── homebrew.nix       # Custom Linuxbrew module (Brewfile link, PATH, optional autoSync)
-│   ├── openbox.nix        # Ultra-low-RAM KDE Breeze Dark Openbox desktop + joreb/openbox-themes & addy-dclxvi themes
+│   ├── openbox.nix        # Ultra-low-RAM Openbox desktop + 17 full-desktop theme presets (`ob-theme`)
 │   ├── agents.nix         # Narayam (Paperclip fork), qwen-code, Node 24, isolated X11 bot display
 │   ├── apps.nix           # Declarative GUI desktop apps via nix-flatpak (Flathub & FlatPark) + KeePassXC Brave bridge
 │   └── disks.nix          # Lightweight disk-mount TUI, GParted, and VHDX/QCOW2 mounting (`vhdx-mount`)
@@ -50,7 +50,7 @@ Adding or changing anything takes two steps: edit the right file below, then app
 | **Homebrew CLI formula** | `brew/Brewfile` (`brew "<name>"`) | `brew search <name>` |
 | **Shell aliases, prompt, PATH** | `home/shell.nix` (`zsh`, `bash`, `fish`, `starship`) | Edit `commonAliases` or `home.sessionPath` |
 | **Git settings & aliases** | `home/git.nix` (`programs.git.settings`, `programs.gh`) | Standard Git config keys under `settings` |
-| **Openbox theme, RAM toggles, monitors** | `home/default.nix` (`my.openboxKde.*`) | Change `theme` (`"Breeze-Dark"`, `"Dracula"`, `"Nord-Openbox-theme"`, `"Arc-Darkest"`, `"Arc-Clone"`, etc.) or feature booleans |
+| **Openbox theme, RAM toggles, monitors** | `home/default.nix` (`my.openboxKde.*`) or live `ob-theme <preset>` | `"Nord"`, `"Dracula"`, `"Catppuccin-Mocha"`, `"Arc-Darkest"`, `"Breeze-Dark"`, or any `openbox-themes` palette |
 | **Openbox keybindings, menus, panel, terminal** | `dotfiles/openbox/{rc,menu}.xml`, `dotfiles/tint2/tint2rc`, `dotfiles/sakura/sakura.conf` | Edit directly; reload with `openbox --reconfigure` |
 | **New raw dotfile** | Add file to `dotfiles/` and link in `home/dotfiles.nix` | `home.file."..."` or `xdg.configFile."..."` |
 | **User identity (name, email, username)** | `flake.nix` (`user = { ... };`) | Update `username`, `homeDirectory`, `gitName`, `gitEmail` |

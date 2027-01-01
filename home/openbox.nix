@@ -8,6 +8,14 @@
 }:
 let
   cfg = config.my.openboxKde;
+  themeEngine = import ./openbox-themes.nix { inherit lib pkgs config; };
+  activePreset = themeEngine.resolvePresetName cfg.theme;
+  activePresetData = themeEngine.presets.${activePreset};
+  activeOpenboxTheme =
+    if builtins.hasAttr cfg.theme themeEngine.presets || cfg.theme == "Catppuccin" then
+      activePresetData.openbox
+    else
+      cfg.theme;
 
   # Automatically expose every valid Openbox theme directory (<name>/openbox-3/themerc)
   mkThemeFiles =
@@ -67,30 +75,10 @@ let
     exec ${pkgs.openbox}/bin/openbox-session
   '';
 
-  qtctConf = ''
-    [Appearance]
-    color_scheme_path=${config.xdg.configHome}/qt6ct/colors/breeze-dark.conf
-    custom_palette=true
-    icon_theme=breeze-dark
-    standard_dialogs=default
-    style=Breeze
-
-    [Fonts]
-    fixed="JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
-    general="Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
-  '';
-
-  breezeDarkQtColors = ''
-    [ColorScheme]
-    active_colors=#ffeff0f1, #ff31363b, #ff474d54, #ff3c4147, #ff191b1d, #ff272b2f, #ffeff0f1, #ffffffff, #ffeff0f1, #ff1b1e20, #ff232629, #ff141618, #ff3daee9, #ffeff0f1, #ff2980b9, #ff9b59b6, #ff232629, #ff000000, #ff31363b, #ffeff0f1, #80eff0f1
-    disabled_colors=#ff6e757c, #ff2a2e32, #ff3b4046, #ff31363b, #ff16181a, #ff232629, #ff6e757c, #ffffffff, #ff6e757c, #ff181a1c, #ff1f2225, #ff121416, #ff2a2e32, #ff6e757c, #ff225f87, #ff6d3f80, #ff1f2225, #ff000000, #ff2a2e32, #ff6e757c, #806e757c
-    inactive_colors=#ffeff0f1, #ff31363b, #ff474d54, #ff3c4147, #ff191b1d, #ff272b2f, #ffeff0f1, #ffffffff, #ffeff0f1, #ff1b1e20, #ff232629, #ff141618, #ff1f485e, #ffeff0f1, #ff2980b9, #ff9b59b6, #ff232629, #ff000000, #ff31363b, #ffeff0f1, #80eff0f1
-  '';
-
   rcXmlFile = pkgs.writeText "openbox-rc.xml" (
     builtins.replaceStrings
       [ "<name>Breeze-Dark</name>" ]
-      [ "<name>${cfg.theme}</name>" ]
+      [ "<name>${activeOpenboxTheme}</name>" ]
       (builtins.readFile ../dotfiles/openbox/rc.xml)
   );
 in
@@ -102,12 +90,12 @@ in
       type = lib.types.str;
       default = "Breeze-Dark";
       description = ''
-        Active Openbox window theme name. Use "Breeze-Dark", any theme from
-        joreb/openbox-themes (e.g. "Dracula", "Dracula-withoutBorder",
-        "Nord-Openbox-theme", "Arc-Darkest", "Box-Dark", "Prismatic-Night",
-        "Surreal_Gentoo", "Yaru"), or any theme from
-        addy-dclxvi/openbox-theme-collections (e.g. "Arc-Clone", "Raven-Crimson",
-        "Triste-Froly", "Pelangi", "Blocks", "Numix-Clone", "Vent").
+        Active full-desktop theme preset (styles Openbox, GTK3/4, Qt5/6, tint2, rofi,
+        dunst, sakura, and desktop background together). Supports "Nord", "Dracula",
+        "Dracula-withoutBorder", "Catppuccin-Mocha", "Arc-Darkest", "Breeze-Dark",
+        "Joy", "Box-Dark", "Afterpiece", "Pelangi", "Prismatic-Night",
+        "Raven-Crimson", "Surreal_Gentoo", "Yaru", "Lovely", "Blocks",
+        "Clair-Crimson" (switch live anytime with `ob-theme <name>`).
       '';
     };
 
@@ -212,10 +200,17 @@ in
         lxqt.obconf-qt
         micro
 
-        # KDE Breeze visual stack (Qt6 + GTK + Icons + Cursors) & clean fonts
+        # Full-desktop GTK, Qt, Icon & Cursor theme stacks + clean fonts
         kdePackages.breeze
         kdePackages.breeze-gtk
         kdePackages.breeze-icons
+        nordic
+        dracula-theme
+        dracula-icon-theme
+        themeEngine.catppuccinMochaGtk
+        arc-theme
+        yaru-theme
+        papirus-icon-theme
         qt6Packages.qt6ct
         noto-fonts
         jetbrains-mono
@@ -223,43 +218,13 @@ in
         # Helper wrappers
         screenshotScript
         sessionScript
+        themeEngine.themeSwitcherScript
       ]
       ++ lib.optional cfg.enableCompositor picom
       ++ lib.optional cfg.enableNotifications dunst
       ++ lib.optional cfg.enableNotifications libnotify
       ++ lib.optional cfg.enableSuperTap ksuperkey
       ++ lib.optional cfg.enableAudioTray volumeicon;
-
-    # Unified KDE Breeze Dark theming across GTK, Qt, and X11 cursors (0 MB idle)
-    gtk = {
-      enable = true;
-      theme = {
-        name = "Breeze-Dark";
-        package = pkgs.kdePackages.breeze-gtk;
-      };
-      iconTheme = {
-        name = "breeze-dark";
-        package = pkgs.kdePackages.breeze-icons;
-      };
-      cursorTheme = {
-        name = "breeze_cursors";
-        package = pkgs.kdePackages.breeze;
-        size = 24;
-      };
-      font = {
-        name = "Noto Sans";
-        size = 10;
-      };
-      gtk3.extraConfig = {
-        gtk-application-prefer-dark-theme = 1;
-      };
-      gtk4 = {
-        theme = config.gtk.theme;
-        extraConfig = {
-          gtk-application-prefer-dark-theme = 1;
-        };
-      };
-    };
 
     qt = {
       enable = true;
@@ -275,26 +240,13 @@ in
       name = "breeze_cursors";
       package = pkgs.kdePackages.breeze;
       size = 24;
-      gtk.enable = true;
+      gtk.enable = false;
       x11.enable = true;
     };
 
     xdg.configFile = {
-      # Lightweight GTK XSETTINGS daemon (< 1 MB RAM)
-      "xsettingsd/xsettingsd.conf".text = ''
-        Net/ThemeName "Breeze-Dark"
-        Net/IconThemeName "breeze-dark"
-        Gtk/FontName "Noto Sans 10"
-        Gtk/CursorThemeName "breeze_cursors"
-      '';
-
-      # Pre-configure qt6ct/qt5ct with the Breeze Dark palette so Qt apps match immediately
-      "qt6ct/qt6ct.conf".text = qtctConf;
-      "qt6ct/colors/breeze-dark.conf".text = breezeDarkQtColors;
-      "qt5ct/qt5ct.conf".text = qtctConf;
-      "qt5ct/colors/breeze-dark.conf".text = breezeDarkQtColors;
-
-      # Openbox configuration (rc.xml is installed writable via home.activation.openboxRcXml so obconf-qt can save)
+      # Openbox menu + autostart (rc.xml and theme configs are installed writable via
+      # home.activation so `ob-theme` and `obconf-qt` can switch themes live without errors)
       "openbox/menu.xml".source = ../dotfiles/openbox/menu.xml;
       "openbox/autostart" = {
         executable = true;
@@ -358,14 +310,18 @@ in
               ''
           }
 
-          # 2. Wallpaper (falls back cleanly to solid Breeze Dark #1e2227 with no errors)
+          # 2. Wallpaper (falls back cleanly to active theme solid background with no errors)
+          BG_SOLID="${activePresetData.wallpaperSolid}"
+          if [ -f "${config.xdg.configHome}/openbox/.bg-solid" ]; then
+            BG_SOLID="$(cat "${config.xdg.configHome}/openbox/.bg-solid")"
+          fi
           ${
             if cfg.wallpaper != null then
               ''
                 if [ -f "${cfg.wallpaper}" ]; then
                   feh --no-fehbg --bg-fill "${cfg.wallpaper}" &
                 else
-                  hsetroot -solid "#1e2227" &
+                  hsetroot -solid "$BG_SOLID" &
                 fi
               ''
             else
@@ -373,7 +329,7 @@ in
                 if [ -x "$HOME/.fehbg" ]; then
                   "$HOME/.fehbg" &
                 else
-                  hsetroot -solid "#1e2227" &
+                  hsetroot -solid "$BG_SOLID" &
                 fi
               ''
           }
@@ -422,18 +378,13 @@ in
         '';
       };
 
-      # Panel, launchers, notifications, compositor, terminal, and Thunar custom actions
-      "tint2/tint2rc".source = ../dotfiles/tint2/tint2rc;
-      "rofi/krunner.rasi".source = ../dotfiles/rofi/krunner.rasi;
-      "rofi/kickoff.rasi".source = ../dotfiles/rofi/kickoff.rasi;
-      "dunst/dunstrc".source = ../dotfiles/dunst/dunstrc;
+      # Compositor and Thunar custom actions (panel/rofi/dunst/sakura/gtk/qt are synced by ob-theme)
       "picom/picom.conf".source = ../dotfiles/picom/picom.conf;
-      "sakura/sakura.conf".source = ../dotfiles/sakura/sakura.conf;
       "Thunar/uca.xml".source = ../dotfiles/thunar/uca.xml;
     };
 
     # Install a writable ~/.config/openbox/rc.xml copy (not a read-only /nix/store symlink)
-    # so obconf-qt can save theme/config changes without permission errors.
+    # so obconf-qt and ob-theme can save theme/config changes without permission errors.
     # Re-syncs automatically whenever dotfiles/openbox/rc.xml or my.openboxKde.theme changes.
     home.activation.openboxRcXml = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       OB_DIR="${config.xdg.configHome}/openbox"
@@ -455,7 +406,31 @@ in
       fi
     '';
 
-    # Themes from addy-dclxvi/openbox-theme-collections, joreb/openbox-themes (fork), + custom Breeze-Dark
+    # Sync writable full-desktop theme files (tint2, rofi, dunst, sakura, GTK3/4, Qt5/6, xsettingsd)
+    # whenever the selected preset or Nix preset bundle changes, while preserving live `ob-theme` switches.
+    home.activation.openboxThemeSync = lib.hm.dag.entryAfter [ "openboxRcXml" ] ''
+      OB_DIR="${config.xdg.configHome}/openbox"
+      STAMP_FILE="$OB_DIR/.preset.nix-source"
+      NEW_SRC="${themeEngine.presetsDir}/${activePreset}"
+      LAST_SRC=""
+      if [ -f "$STAMP_FILE" ]; then
+        LAST_SRC="$(cat "$STAMP_FILE")"
+      fi
+
+      if [ ! -f "${config.xdg.configHome}/tint2/tint2rc" ] \
+        || [ -L "${config.xdg.configHome}/tint2/tint2rc" ] \
+        || [ ! -f "${config.xdg.configHome}/gtk-3.0/settings.ini" ] \
+        || [ -L "${config.xdg.configHome}/gtk-3.0/settings.ini" ] \
+        || [ "$LAST_SRC" != "$NEW_SRC" ]; then
+        if [ -z "''${DRY_RUN:-}" ]; then
+          "${themeEngine.themeSwitcherScript}/bin/ob-theme" "${activePreset}" --no-reload >/dev/null
+          printf '%s\n' "$NEW_SRC" > "$STAMP_FILE"
+        fi
+      fi
+    '';
+
+    # Themes from addy-dclxvi/openbox-theme-collections, joreb/openbox-themes (fork),
+    # custom Breeze-Dark, and custom Catppuccin-Mocha
     xdg.dataFile =
       addyThemeFiles
       // terrooThemeFiles
@@ -465,6 +440,14 @@ in
         "themes/Breeze-Dark/openbox-3/max.xbm".source = ../dotfiles/openbox/theme/max.xbm;
         "themes/Breeze-Dark/openbox-3/max_toggled.xbm".source = ../dotfiles/openbox/theme/max_toggled.xbm;
         "themes/Breeze-Dark/openbox-3/iconify.xbm".source = ../dotfiles/openbox/theme/iconify.xbm;
+
+        "themes/Catppuccin-Mocha/openbox-3/themerc".source =
+          ../dotfiles/openbox/themes/Catppuccin-Mocha/openbox-3/themerc;
+        "themes/Catppuccin-Mocha/openbox-3/close.xbm".source = ../dotfiles/openbox/theme/close.xbm;
+        "themes/Catppuccin-Mocha/openbox-3/max.xbm".source = ../dotfiles/openbox/theme/max.xbm;
+        "themes/Catppuccin-Mocha/openbox-3/max_toggled.xbm".source =
+          ../dotfiles/openbox/theme/max_toggled.xbm;
+        "themes/Catppuccin-Mocha/openbox-3/iconify.xbm".source = ../dotfiles/openbox/theme/iconify.xbm;
       };
   };
 }
