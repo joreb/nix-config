@@ -164,6 +164,14 @@ if ! command -v ollama >/dev/null 2>&1; then
   curl -fsSL https://ollama.com/install.sh | sh
 fi
 
+# 8. Install Tailscale daemon (`tailscaled`) + CLI via official installer (requires root TUN daemon)
+if ! command -v tailscale >/dev/null 2>&1; then
+  log "Installing Tailscale..."
+  curl -fsSL https://tailscale.com/install.sh | sh
+  sudo systemctl enable --now tailscaled || true
+  sudo tailscale set --operator="$USER" || true
+fi
+
 log "Bootstrap complete!"
 cat <<EOF
 

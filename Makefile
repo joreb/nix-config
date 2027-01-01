@@ -3,27 +3,28 @@ SYSTEM := $(if $(filter x86_64 amd64,$(ARCH)),x86_64-linux,aarch64-linux)
 PROFILE ?= $(USER)@$(SYSTEM)
 BREW ?= $(shell command -v brew 2>/dev/null || echo /home/linuxbrew/.linuxbrew/bin/brew)
 
-.PHONY: help bootstrap switch hm update upgrade-all brew-sync brew-clean brew-dump flatpak-dump flatpak-update agy-install ollama-install paperclip-up openbox-session check fmt gc
+.PHONY: help bootstrap switch hm update upgrade-all brew-sync brew-clean brew-dump flatpak-dump flatpak-update agy-install ollama-install tailscale-install paperclip-up openbox-session check fmt gc
 
 help:
 	@echo "Targets:"
-	@echo "  make bootstrap        Install Nix + Homebrew (if missing) and apply full config"
-	@echo "  make switch           Apply Home Manager flake and sync brew/Brewfile"
-	@echo "  make hm               Apply Home Manager flake only"
-	@echo "  make update           Update flake.lock + Homebrew, then switch"
-	@echo "  make upgrade-all      Update Nix flake, Homebrew, Flatpaks, rustup, agy, and Ollama"
-	@echo "  make brew-sync        Install packages declared in brew/Brewfile"
-	@echo "  make brew-clean       Sync brew/Brewfile and remove unlisted Homebrew packages"
-	@echo "  make brew-dump        Export currently installed Homebrew packages to brew/Brewfile"
-	@echo "  make flatpak-dump     Print installed Flatpak app IDs ready to paste into home/apps.nix"
-	@echo "  make flatpak-update   Update installed Flatpak applications"
-	@echo "  make agy-install      Install/update Google Antigravity CLI (agy)"
-	@echo "  make ollama-install   Install/update Ollama via official prebuilt GPU installer"
-	@echo "  make paperclip-up     Install deps, onboard (if first run), and start joreb/paperclip_config"
-	@echo "  make openbox-session  Register 'Openbox (KDE-Light / Nix)' in /usr/share/xsessions"
-	@echo "  make check            Validate Nix flake and Homebrew bundle"
-	@echo "  make fmt              Format Nix files with nixfmt"
-	@echo "  make gc               Clean old Nix generations and Homebrew cache"
+	@echo "  make bootstrap          Install Nix + Homebrew (if missing) and apply full config"
+	@echo "  make switch             Apply Home Manager flake and sync brew/Brewfile"
+	@echo "  make hm                 Apply Home Manager flake only"
+	@echo "  make update             Update flake.lock + Homebrew, then switch"
+	@echo "  make upgrade-all        Update Nix flake, Homebrew, Flatpaks, rustup, agy, and Ollama"
+	@echo "  make brew-sync          Install packages declared in brew/Brewfile"
+	@echo "  make brew-clean         Sync brew/Brewfile and remove unlisted Homebrew packages"
+	@echo "  make brew-dump          Export currently installed Homebrew packages to brew/Brewfile"
+	@echo "  make flatpak-dump       Print installed Flatpak app IDs ready to paste into home/apps.nix"
+	@echo "  make flatpak-update     Update installed Flatpak applications"
+	@echo "  make agy-install        Install/update Google Antigravity CLI (agy)"
+	@echo "  make ollama-install     Install/update Ollama via official prebuilt GPU installer"
+	@echo "  make tailscale-install  Install/enable Tailscale daemon (tailscaled) and set user operator"
+	@echo "  make paperclip-up       Install deps, onboard (if first run), and start joreb/paperclip_config"
+	@echo "  make openbox-session    Register 'Openbox (KDE-Light / Nix)' in /usr/share/xsessions"
+	@echo "  make check              Validate Nix flake and Homebrew bundle"
+	@echo "  make fmt                Format Nix files with nixfmt"
+	@echo "  make gc                 Clean old Nix generations and Homebrew cache"
 
 bootstrap:
 	./scripts/bootstrap.sh --profile "$(PROFILE)"
@@ -78,6 +79,11 @@ agy-install:
 
 ollama-install:
 	curl -fsSL https://ollama.com/install.sh | sh
+
+tailscale-install:
+	curl -fsSL https://tailscale.com/install.sh | sh
+	sudo systemctl enable --now tailscaled
+	sudo tailscale set --operator="$$USER"
 
 paperclip-up:
 	paperclip-up

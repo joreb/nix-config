@@ -74,6 +74,7 @@ in
       packages = [
         # --- Utilities ---
         "com.github.tchx84.Flatseal" # GUI permission manager for Flatpak apps
+        "dev.deedles.Trayscale" # Tailscale GUI frontend (connects to host tailscaled)
 
         # --- AI & Local Models ---
         # Note: Neither Ollama nor Google Antigravity (`agy`) has an official Flathub package.
