@@ -25,8 +25,8 @@ nix-config/
 │   ├── dotfiles.nix       # Neovim, tmux, and raw dotfiles from dotfiles/
 │   ├── homebrew.nix       # Custom Linuxbrew module (Brewfile link, PATH, optional autoSync)
 │   ├── openbox.nix        # Ultra-low-RAM KDE Breeze Dark Openbox desktop + addy-dclxvi themes
-│   ├── agents.nix         # Paperclip AI (Node 24) + isolated X11 virtual display for GUI bots
-│   ├── apps.nix           # Declarative GUI desktop apps via nix-flatpak (Flathub & FlatPark) + Internxt CLI
+│   ├── agents.nix         # Narayam (Paperclip fork), qwen-code, Node 24, isolated X11 bot display
+│   ├── apps.nix           # Declarative GUI desktop apps via nix-flatpak (Flathub & FlatPark) + KeePassXC Brave bridge
 │   └── disks.nix          # Lightweight disk-mount TUI, GParted, and VHDX/QCOW2 mounting (`vhdx-mount`)
 ├── brew/
 │   └── Brewfile           # Declarative Homebrew taps & formulae
@@ -120,8 +120,10 @@ make brew-dump       # Export current Homebrew installs into brew/Brewfile
 make flatpak-dump    # Print installed Flatpak App IDs formatted for home/apps.nix
 make flatpak-update  # Update installed Flatpak apps
 make agy-install     # Install/update Google Antigravity CLI (agy)
+make blood-install   # Install/update Blood compiler toolchain (~/.blood/bin)
 make ollama-install  # Install/update Ollama via official prebuilt GPU installer
-make paperclip-up    # Bootstrap & launch Paperclip AI workspace
+make tailscale-install # Install/enable Tailscale VPN daemon
+make paperclip-up    # Bootstrap & launch Narayam (Paperclip fork) workspace
 make check           # Validate the Nix flake and Brewfile
 make fmt             # Format Nix files with nixfmt
 make gc              # Clean old Nix generations and Homebrew cache
@@ -169,6 +171,7 @@ Then log out and choose **Openbox (KDE-Light / Nix)** from your display manager 
 - `Super` (tap) / `Alt+F1` / `Super+Space` — Kickoff-style bottom-left app menu (`rofi`)
 - `Alt+Space` / `Alt+F2` — KRunner-style launcher (`rofi`)
 - `Super+Return` / `Ctrl+Alt+T` — Terminal (`sakura`)
+- `Ctrl+Shift+Escape` — Task Manager (`xfce4-taskmanager`)
 - `Super+E` — File manager (`thunar`)
 - `Super+W` — Network TUI (`nmtui`, 0 MB idle)
 - `Super+Left` / `Super+Right` / `Super+Up` / `Super+Down` — KWin-style quick tiling / maximize / minimize
@@ -186,18 +189,18 @@ In `home/default.nix` under `my.openboxKde`:
 - Set `enableAudioTray = true;` if you want a `volumeicon` tray applet.
 - Adjust or clear (`null`) `monitorCommand` when transferring to a different monitor layout.
 
-## Paperclip AI & Isolated GUI Bot Display (`home/agents.nix`)
+## Narayam (Paperclip AI Fork), Qwen Code & Isolated GUI Bot Display (`home/agents.nix`)
 
-`home/agents.nix` installs **Node.js 24**, `pnpm`, `python3`, `uv`, and an isolated headless X11 stack (`Xvfb` + `openbox` + `xdotool` + `wmctrl` + `maim` + localhost-only `x11vnc`) so GUI-controlling bots can run in the background without hijacking your real mouse or keyboard.
+`home/agents.nix` installs **Node.js 24**, `pnpm`, `python3`, `uv`, **`qwen-code`**, and an isolated headless X11 stack (`Xvfb` + `openbox` + `xdotool` + `wmctrl` + `maim` + localhost-only `x11vnc`) so GUI-controlling bots can run in the background without hijacking your real mouse or keyboard. (`home/shell.nix` also puts `~/.blood/bin` on `PATH` after `make blood-install`.)
 
-### Starting Paperclip AI (`joreb/paperclip_config`)
-`flake.nix` pins `github:joreb/paperclip_config` (linking its `config/opencode.json` to `~/.config/opencode/opencode.json` with your Ollama Cloud models) and provides `paperclip-up` + `paperclip` commands:
+### Starting Narayam ([Ezhuthachan-Industries/narayam](https://github.com/Ezhuthachan-Industries/narayam))
+`flake.nix` pins `github:joreb/paperclip_config` (linking its `config/opencode.json` to `~/.config/opencode/opencode.json` with your Ollama Cloud models) and defaults `my.agents.paperclip` to your lazy-loaded **`Ezhuthachan-Industries/narayam`** (`custom-slim`) fork at `~/Github/narayam`. Both `narayam` / `narayam-up` and `paperclip` / `paperclip-up` are provided:
 ```bash
-paperclip-up                    # Clones (if missing), runs pnpm install + onboard, and starts Paperclip
-paperclip doctor                # Run Paperclip diagnostics from any directory
-paperclip runtime setup antigravity
+narayam-up                      # Clones/builds Narayam & workspace (if missing), onboards, and starts server
+narayam doctor                  # Run diagnostics from any directory
+narayam runtime setup antigravity
 ```
-Once initialized, you can set `my.agents.paperclip.enableService = true;` in `home/default.nix` to auto-start Paperclip via a systemd user service on login.
+Once initialized, you can set `my.agents.paperclip.enableService = true;` in `home/default.nix` to auto-start Narayam via a systemd user service on login.
 
 ### Running GUI / PC-Control Bots on an Isolated Display (`:99`)
 ```bash
