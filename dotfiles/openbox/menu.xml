@@ -49,6 +49,9 @@
     <item label="Network (nmtui)">
       <action name="Execute"><command>sakura -e nmtui</command></action>
     </item>
+    <item label="Bluetooth (bluetui)">
+      <action name="Execute"><command>sakura -e bluetui</command></action>
+    </item>
     <item label="Audio Mixer">
       <action name="Execute"><command>pavucontrol-qt</command></action>
     </item>

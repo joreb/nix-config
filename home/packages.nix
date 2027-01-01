@@ -29,6 +29,7 @@
     btop
     htop
     fastfetch
+    bluetui # Lightweight Rust TUI for BlueZ Bluetooth management (0 MB idle)
 
     # Developer, Git & Language Toolchains
     lazygit

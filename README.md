@@ -151,7 +151,7 @@ my.homebrew = {
 | Plasma Panel | `tint2` (bottom bar, Apps button, taskbar, tray, `%d.%m.%Y` clock) | ~12 MB |
 | Kickoff / KRunner | `rofi` (`kickoff.rasi` & `krunner.rasi`) + `ksuperkey` (Super-tap) | ~2 MB |
 | Dolphin / Konsole | `thunar` / `sakura` (GTK3 Breeze Dark, ~12–18 MB) | 0 MB idle |
-| Network / Audio | `Super+W` → `nmtui` & `wpctl` keys + `pavucontrol-qt` on demand | 0 MB idle |
+| Network / Bluetooth / Audio | `Super+W` → `nmtui`, `Super+B` → `bluetui`, `wpctl` keys + `pavucontrol-qt` on demand | 0 MB idle |
 | Plasma Notifications | `dunst` (Breeze Dark, bottom-right; optional) | ~6 MB |
 | Compositor | `picom` (`xrender` backend; optional) | ~12 MB |
 | Theme Daemon & Polkit | `xsettingsd` + `polkit-gnome` | ~13 MB |
@@ -174,6 +174,7 @@ Then log out and choose **Openbox (KDE-Light / Nix)** from your display manager 
 - `Ctrl+Shift+Escape` — Task Manager (`xfce4-taskmanager`)
 - `Super+E` — File manager (`thunar`)
 - `Super+W` — Network TUI (`nmtui`, 0 MB idle)
+- `Super+B` — Bluetooth TUI (`bluetui`, 0 MB idle)
 - `Super+Left` / `Super+Right` / `Super+Up` / `Super+Down` — KWin-style quick tiling / maximize / minimize
 - `XF86Audio*` / `Super+PageUp` / `Super+PageDown` / `Super+M` — PipeWire/PulseAudio volume & mute
 - `Super+1..4` / `Ctrl+Alt+Left/Right` — Switch virtual desktops
