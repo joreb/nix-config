@@ -11,6 +11,26 @@ let
   internxtCli = pkgs.writeShellScriptBin "internxt" ''
     exec ${pkgs.nodejs_24}/bin/npx --yes @internxt/cli "$@"
   '';
+
+  # Native messaging bridge files copied as real files (not /nix/store symlinks)
+  # so Flatpak Brave can invoke host `keepassxc-proxy` via `flatpak-spawn --host`.
+  braveKeePassWrapperPath = "${config.home.homeDirectory}/.var/app/com.brave.Browser/data/bin/keepassxc-proxy-wrapper.sh";
+  braveKeePassWrapper = pkgs.writeText "keepassxc-proxy-wrapper.sh" ''
+    #!/bin/sh
+    exec flatpak-spawn --host ${pkgs.keepassxc}/bin/keepassxc-proxy "$@"
+  '';
+  braveKeePassManifest = pkgs.writeText "org.keepassxc.keepassxc_browser.json" (
+    builtins.toJSON {
+      allowed_origins = [
+        "chrome-extension://pdffhmdngciaglkoonimfcmckehcpafo/"
+        "chrome-extension://oboonakemofpalcgghocfoadofidjkkk/"
+      ];
+      description = "KeePassXC integration with native messaging support";
+      name = "org.keepassxc.keepassxc_browser";
+      path = braveKeePassWrapperPath;
+      type = "stdio";
+    }
+  );
 in
 {
   options.my.desktopApps = {
@@ -100,7 +120,8 @@ in
         # --- Extra Editors ---
         # "dev.zed.Zed"
 
-        # --- Communication & Media ---
+        # --- Communication, Email & Media ---
+        "org.mozilla.thunderbird" # Thunderbird email & calendar client
         {
           appId = "rocks.zapfast.ZapFast";
           origin = "flatpark";
@@ -137,8 +158,27 @@ in
             "org.freedesktop.Flatpak" = "talk";
           };
         };
+
+        # Allow Flatpak Brave to bridge out to host `keepassxc-proxy` via `flatpak-spawn --host`
+        "com.brave.Browser" = {
+          "Session Bus Policy" = {
+            "org.freedesktop.Flatpak" = "talk";
+          };
+        };
       };
     };
+
+    # Bridge Flatpak Brave -> native Nix KeePassXC (`keepassxc-proxy`).
+    # Installs real files (not /nix/store symlinks) because /nix/store is not mounted inside Flatpak.
+    home.activation.setupBraveKeePassXC = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      BRAVE_DIR="${config.home.homeDirectory}/.var/app/com.brave.Browser"
+      run mkdir -p \
+        "$BRAVE_DIR/data/bin" \
+        "$BRAVE_DIR/config/BraveSoftware/Brave-Browser/NativeMessagingHosts"
+      run install -m 0755 ${braveKeePassWrapper} "${braveKeePassWrapperPath}"
+      run install -m 0644 ${braveKeePassManifest} \
+        "$BRAVE_DIR/config/BraveSoftware/Brave-Browser/NativeMessagingHosts/org.keepassxc.keepassxc_browser.json"
+    '';
 
     # Ensure user and system Flatpak .desktop icons are discovered by launchers (rofi, etc.)
     xdg.systemDirs.data = [
